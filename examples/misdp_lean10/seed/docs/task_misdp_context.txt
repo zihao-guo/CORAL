@@ -1,0 +1,19 @@
+# Task: mixed-integer semidefinite programs (MISDP)
+
+Every instance is
+
+    min c^T y + d   s.t.   S_k(y) = A_0^k + sum_i y_i A_i^k ⪰ 0 for every block k,   b_lo ≤ B y ≤ b_hi,   l ≤ y ≤ u,   y_i integer for i in int_idx,
+
+"⪰ 0" meaning positive semidefinite. Instances come from five problem classes and carry no label:
+
+- truss topology design: integer bar variables y_i ≥ 0 with a volume objective, and for each load case f a block [τ, f^T; f, K(y)] ⪰ 0 with the stiffness matrix K(y) = K_0 + sum_i y_i K_i (each K_i PSD and of low rank), which by the Schur complement bounds the compliance f^T K(y)^{-1} f by τ;
+- minimum k-partition: binary y_ab (vertices a and b in the same part) with the objective sum w_ab y_ab, and one block X ⪰ 0 with unit diagonal and X_ab = (k y_ab - 1)/(k - 1);
+- cardinality-constrained least squares: binary z_j (feature j selected), a row sum_j z_j ≤ k and the objective t, with the block [P(z), b; b^T, t] ⪰ 0, P(z) = P_0 + sum_j z_j A_j, which bounds the squared residual b^T P(z)^{-1} b by t;
+- restricted isometry constants: a symmetric matrix X ⪰ 0 (one free variable per entry) with trace X = 1, binary z_j with |X_ij| ≤ z_j and a row sum_j z_j ≤ k, minimising or maximising the linear objective <A^T A, X> (the smallest or largest eigenvalue of A^T A over supports of k columns);
+- random MISDPs: one dense linear matrix inequality A_0 + sum_i y_i A_i ⪰ 0 with random matrices over binary and free continuous variables and a random linear objective (in some instances every A_i is a rank-one PSD matrix).
+
+SCIP 10.0.3 has no constraint type for S(y) ⪰ 0 and no eigenvalue expression. The program makes SCIP solve these instances: it is a set of PySCIPOpt plugins, parameters and model additions that SCIP runs in one solve per instance, as the section "The program and the runtime" describes.
+
+# Fitness
+
+{fitness_description}

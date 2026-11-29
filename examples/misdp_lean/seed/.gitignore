@@ -1,0 +1,15 @@
+.check/
+__pycache__/
+# mount points the srt sandbox places over protected files (not real files)
+.gitconfig
+.gitmodules
+.bashrc
+.bash_profile
+.zshrc
+.zprofile
+.profile
+.ripgreprc
+.mcp.json
+.vscode
+.idea
+.claude

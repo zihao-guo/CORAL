@@ -1,0 +1,1 @@
+"""The node SDP of the MISDP type: ``node_relaxation`` (SCIP side), ``relaxation_protocol`` (node to request, reply to result), ``worker`` (the persistent process), ``sdpi`` (SCIP-SDP's solver interface through ctypes; ``seasdpi/`` holds its C sources and ``libseasdpi.so``)."""

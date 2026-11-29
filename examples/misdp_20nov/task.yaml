@@ -1,0 +1,130 @@
+task:
+  name: "MISDP sea_plugin for stock SCIP from scratch (SEA-SCIP branch 20Nov_lean @ daef46cc, SCIP 10.1.0, data_10_5X2)"
+  description: |
+    Make a stock SCIP 10.1.0 (PySCIPOpt 6.1.0) solve mixed-integer semidefinite programs (MISDP) well within a time limit.
+
+    Stock SCIP cannot read or handle PSD constraints. SEA-SCIP's package `sea_plugin` adds a `.cbf` reader that
+    builds the SCIP model of each instance (variables, objective, linear rows) and the PSD constraint handler
+    `sea_psd`, which defines a legal solution. The product is a PLUGIN: program.py + sea_plugin, used from a
+    plain PySCIPOpt script with no framework at all:
+
+        model = Model(); sea_plugin.include(model, "program.py"); model.readProblem("x.cbf"); model.optimize()
+
+    The grader evaluates it exactly this way and also runs it standalone (`python -I -m sea_plugin`, only
+    sea_plugin and program.py importable); a program that does not work standalone fails the eval.
+    You write `program.py` with a top-level
+
+        def register(model, inst, rt): ...
+
+    that registers real PySCIPOpt plugins (relaxators, heuristics, separators, branching rules, node
+    selectors, presolvers, parameters, model additions ...) on the PySCIPOpt `model` (stage PROBLEM), using the
+    read-only instance `inst` and the runtime services `rt` (node SDP relaxation `rt.sdp.solve/install`,
+    PSD legality and program cuts `rt.psd.check/add_cuts`, current point `rt.point`, point submission `rt.submit`,
+    external branching candidates `rt.extern_cands`, ...).
+    Every algorithmic choice is yours; the runtime only defines and verifies.
+
+    READ FIRST: docs/SOLVER.md (the full program contract, rt services, runtime semantics and the five problem
+    families: SEA-SCIP's own coder prompt texts), docs/pyscipopt_api.txt (PySCIPOpt 6.1.0 API notes), and
+    docs/seascip_src/ (a read-only copy of sea_plugin/ and of the harness s02_solver/: sea_plugin/services.py is
+    `rt`, sea_plugin/misdp/ the reader, model, PSD handler and node SDP; editing the copy changes nothing).
+    This run has no Lean individual: rt.lean.available() is False. program.py starts as an
+    empty stub (register does nothing). There is no example program: design and write the whole
+    program yourself from the contract in docs/SOLVER.md, starting with a first working version.
+
+    Scoring (SEA-SCIP gap-lex-v1, unchanged): for each instance g = |PB - DB| / min(|PB|, |DB|) of the final
+    primal and dual bound (SCIP's gap, not capped). No incumbent, no valid dual bound, a result that fails
+    verification, a wall-clock kill or a crash gives an infinite gap. n_finite = instances with a finite gap,
+    m = mean of log(1 + g) over them; your score is F = (n_finite - 1 + 1/(1 + m)) / n (0 if n_finite = 0):
+    one more finite gap always beats a lower mean gap; higher is better, 1.0 = every instance closed.
+    The solver protocol (feastol 1e-4, one thread, pinned limits/numerics/parallel/timing/randomization
+    parameters, time limit) is fixed by the solver: changing pinned parameters has no effect. Every result is
+    re-verified against the instance file.
+  tips: |
+    - The training set is small: 10 instances, two per family. A real `coral eval` runs all 10 at 600 s each
+      (about 10 minutes); `coral eval --tune -m "..."` runs the same 10 instances at 60 s each (a few minutes).
+      Real evals are limited, so submit one only for a version that clearly improves on tune.
+    - The final program is judged on many other, unseen instances of the same five families. Prefer methods
+      that work for a whole family over tricks fitted to the 10 training instances.
+    - Only the grader evaluates programs: the instance files are not provided to you. Use `coral eval --tune` for
+      quick feedback; do not search the filesystem outside your worktree.
+    - The eval feedback lists every instance with status, SCIP status, gap, primal z, dual L, nodes and wall time.
+      Per-instance run files (scip.log, report.json, candidate_output.txt) are under eval_logs/.
+    - A program that raises inside a callback, imports gurobipy or the SEA-SCIP framework (common, s01_frontend,
+      s02_solver, s03_evolve, llm, evaluate, main, alternate), names a plugin `sea_*`, or changes the problem fails;
+      one fatal failure cancels the remaining instances of the eval. Importing `sea_plugin` is allowed.
+    - Five families: TrussTopology, cardLeastSquares, minKPartition, RIP, randomMISDP. Weak spots usually are
+      dual bounds (SDP relaxation quality / speed, cuts) and primal heuristics (finding any feasible point).
+
+preset: local-claude
+
+agents:
+  count: 2
+  runtime: opencode
+  model: openrouter/openai/gpt-6.1-terra   # reasoning effort medium, set in ~/.config/opencode/opencode.jsonc (CORAL passes no --variant)
+  # OS-level isolation (srt + bubblewrap): the whole home directory is unreadable to agents except their own
+  # worktree, the run's shared state and the grader source. SEA-SCIP (its .git history, res/baseline reference
+  # solutions, data/val_set) is visible only to the grader, which runs outside the sandbox.
+  sandbox:
+    enabled: true
+    provider: srt
+    network: open
+    # Workaround for CORAL + srt/bubblewrap on Linux: CORAL grants read on the whole agents/ dir and write on the
+    # agent's own worktree beneath it; bwrap then mounts the worktree read-only and agents crash at start.
+    # Replace the read list with the same paths minus agents/ (the own worktree stays readable via allowWrite;
+    # sibling worktrees become invisible, shared notes/attempts in .coral/public stay visible).
+    # These paths assume workspace.run_dir below.
+    extra_settings:
+      filesystem:
+        # replaces CORAL's list: its two entries (home, .coral/private) plus Claude Code's scratch dir
+        denyRead:
+          - "/home/yiding"
+          - "/home/yiding/Documents/scip/CORAL/results/misdp-20nov/run_20nov_1/.coral/private"
+          - "/tmp/claude-1012"
+          - "/tmp/refdev.py"      # another user's files in /tmp (not ours to delete)
+          - "/tmp/refscore.py"
+        allowRead:
+          - "/home/yiding/Documents/scip/CORAL/results/misdp-20nov/run_20nov_1/.coral/public"
+          - "/home/yiding/Documents/scip/CORAL/results/misdp-20nov/run_20nov_1/.coral/islands"
+          - "/home/yiding/Documents/scip/CORAL/results/misdp-20nov/run_20nov_1/.coral/.git"
+          - "/home/yiding/Documents/scip/CORAL/results/misdp-20nov/run_20nov_1/.coral/config.yaml"
+          - "/home/yiding/Documents/scip/CORAL/results/misdp-20nov/run_20nov_1/.coral/config_dir"
+          - "/home/yiding/Documents/scip/CORAL/results/misdp-20nov/run_20nov_1/.sandbox"
+          - "/home/yiding/Documents/scip/CORAL/examples/misdp_20nov/grader"
+          - "/home/yiding/anaconda3/envs/coral"
+          - "/home/yiding/Documents/scip/CORAL/coral"
+          - "/home/yiding/.cache"
+          - "/home/yiding/.local"
+          - "/home/yiding/.npm"
+          - "/home/yiding/.nvm"
+          - "/home/yiding/.gitconfig"
+          - "/home/yiding/.opencode"
+          - "/home/yiding/.config/opencode"
+
+grader:
+  entrypoint: "misdp_grader.grader:Grader"
+  setup:
+    - "uv pip install -e ./grader"
+  direction: maximize
+  timeout: 3600
+  max_pending_per_agent: 1
+  parallel:
+    max_workers: 1
+  args:
+    program_file: "program.py"
+    split: "val"
+    time_limit: 600
+    tune_time_limit: 60
+    cores: "44-63"
+    evoscip_python: "/home/yiding/anaconda3/envs/evoscip101/bin/python"
+    seascip_root: "/home/yiding/Documents/scip/SEA-SCIP-20nov-eval"   # git archive of 20Nov_lean daef46cc + data_10_5X2 instances + libseasdpi.so rebuilt for evoscip101
+    standalone_instance: "demonstsmall_2bars_2scen"   # standalone plugin check after every successful eval
+    standalone_time: 30
+
+run:
+  stop:
+    max_real_attempts: 25       # aligned with SEA-SCIP's budget of 25 programs (max_loops)
+
+workspace:
+  results_dir: "./results"
+  run_dir: "/home/yiding/Documents/scip/CORAL/results/misdp-20nov/run_20nov_1"   # fixed so the sandbox read list above can name it; change both for a new run
+  repo_path: "./examples/misdp_20nov/seed"
