@@ -69,18 +69,18 @@ agents:
         # replaces CORAL's list: its two entries (home, .coral/private) plus Claude Code's scratch dir
         denyRead:
           - "/home/yiding"
-          - "/home/yiding/Documents/scip/CORAL/results/misdp-lean/run_lean10_1/.coral/private"
+          - "/home/yiding/Documents/scip/zihao/CORAL/results/misdp-lean/run_lean10_1/.coral/private"
           - "/tmp/claude-1012"
         allowRead:
-          - "/home/yiding/Documents/scip/CORAL/results/misdp-lean/run_lean10_1/.coral/public"
-          - "/home/yiding/Documents/scip/CORAL/results/misdp-lean/run_lean10_1/.coral/islands"
-          - "/home/yiding/Documents/scip/CORAL/results/misdp-lean/run_lean10_1/.coral/.git"
-          - "/home/yiding/Documents/scip/CORAL/results/misdp-lean/run_lean10_1/.coral/config.yaml"
-          - "/home/yiding/Documents/scip/CORAL/results/misdp-lean/run_lean10_1/.coral/config_dir"
-          - "/home/yiding/Documents/scip/CORAL/results/misdp-lean/run_lean10_1/.sandbox"
-          - "/home/yiding/Documents/scip/CORAL/examples/misdp_lean10/grader"
+          - "/home/yiding/Documents/scip/zihao/CORAL/results/misdp-lean/run_lean10_1/.coral/public"
+          - "/home/yiding/Documents/scip/zihao/CORAL/results/misdp-lean/run_lean10_1/.coral/islands"
+          - "/home/yiding/Documents/scip/zihao/CORAL/results/misdp-lean/run_lean10_1/.coral/.git"
+          - "/home/yiding/Documents/scip/zihao/CORAL/results/misdp-lean/run_lean10_1/.coral/config.yaml"
+          - "/home/yiding/Documents/scip/zihao/CORAL/results/misdp-lean/run_lean10_1/.coral/config_dir"
+          - "/home/yiding/Documents/scip/zihao/CORAL/results/misdp-lean/run_lean10_1/.sandbox"
+          - "/home/yiding/Documents/scip/zihao/CORAL/examples/misdp_lean10/grader"
           - "/home/yiding/anaconda3/envs/coral"
-          - "/home/yiding/Documents/scip/CORAL/coral"
+          - "/home/yiding/Documents/scip/zihao/CORAL/coral"
           - "/home/yiding/.cache"
           - "/home/yiding/.local"
           - "/home/yiding/.npm"
@@ -113,5 +113,5 @@ run:
 
 workspace:
   results_dir: "./results"
-  run_dir: "/home/yiding/Documents/scip/CORAL/results/misdp-lean/run_lean10_1"   # fixed so the sandbox read list above can name it; change both for a new run
+  run_dir: "/home/yiding/Documents/scip/zihao/CORAL/results/misdp-lean/run_lean10_1"   # fixed so the sandbox read list above can name it; change both for a new run
   repo_path: "./examples/misdp_lean10/seed"
