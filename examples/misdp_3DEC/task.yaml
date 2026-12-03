@@ -1,0 +1,37 @@
+task:
+  name: "MISDP optimization starting from full SCIP-SDP 4.4.0"
+  description: |
+    Optimize the complete SCIP-SDP 4.4.0 C implementation in the seed directory.
+    It includes the SDP constraint handler, relaxator, readers, heuristics and
+    branching rules. The grader compiles the candidate with SCIP 10.1.0 and
+    DSDP, then solves the ten MISDP validation instances. Preserve correctness
+    and the CBF input format. Improve general performance rather than fitting
+    a particular instance. The score uses SCIP's reported primal and dual bounds:
+    finite gap count first, then mean log(1 + gap). Higher is better.
+    The grader does not independently certify bounds or candidate solutions;
+    numerical correctness requires separate verification.
+  tips: |
+    The initial code is the official SCIP-SDP 4.4.0 release. Focus on src/scipsdp
+    and src/sdpi. Do not remove the SDP backend or fake solver output. Tune mode
+    gives 60 seconds per instance; normal evaluation gives 600 seconds.
+preset: local-claude
+grader:
+  entrypoint: "misdp_3dec_grader.grader:Grader"
+  setup:
+    - "uv pip install -e ./grader"
+  direction: maximize
+  timeout: 8000
+  args:
+    scip_dir: "/home/zguo/Coding/P5_EvoScip/SEA-SCIP/package/build-10.1.0/prefix/lib/cmake/scip"
+    dsdp_include: "/home/zguo/Coding/P5_EvoScip/SEA-SCIP-wt-30nov/src/sea_plugin/misdp/sdp/seasdpi/vendor/dsdp/include"
+    dsdp_library: "/home/zguo/Coding/P5_EvoScip/SEA-SCIP-wt-30nov/src/sea_plugin/misdp/sdp/seasdpi/vendor/dsdp/libdsdp.a"
+    instance_dir: "/home/zguo/Coding/P5_EvoScip/SEA-SCIP/data_10_5X2/val_set"
+    time_limit: 600
+    tune_time_limit: 60
+    build_jobs: 4
+run:
+  stop:
+    max_real_attempts: 25
+workspace:
+  results_dir: "./results"
+  repo_path: "./examples/misdp_3DEC/seed"
