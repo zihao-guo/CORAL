@@ -1,0 +1,639 @@
+diff --git a/check/test_sdpgramround.py b/check/test_sdpgramround.py
+new file mode 100644
+index 0000000..7b6d928
+--- /dev/null
++++ b/check/test_sdpgramround.py
+@@ -0,0 +1,118 @@
++#!/usr/bin/env python3
++"""Check centered Gram rounding and rejection of unrelated infeasible candidates.
++
++Usage: python3 check/test_sdpgramround.py /path/to/scipsdp
++"""
++
++from pathlib import Path
++import re
++import subprocess
++import sys
++import tempfile
++
++
++def fixture(extra_row=False, nonmatching=False, weights=None, maximize=False, fixed_first=False):
++    n = 4
++    pairs = [(r, c) for r in range(n) for c in range(r)]
++    varcones = ["6 2", "L- 1", "F 5"] if fixed_first else ["6 1", "F 6"]
++    lines = ["VER", "1", "OBJSENSE", "MAX" if maximize else "MIN", "VAR", *varcones,
++             "INT", "6", *map(str, range(6)), "CON", f"{12 + extra_row} 1",
++             f"L+ {12 + extra_row}", "PSDCON", "1", "4", "OBJACOORD", "6"]
++    if weights is None:
++        weights = [1] * 6
++    lines += [f"{i} {weights[i]}" for i in range(6)]
++    lines += ["ACOORD", str(12 + 6 * extra_row)]
++    for i in range(6):
++        lines += [f"{i} {i} 1", f"{i + 6} {i} -1"]
++    if extra_row:
++        lines += [f"12 {i} 1" for i in range(6)]
++    lines += ["BCOORD", str(6 + extra_row)]
++    lines += [f"{i + 6} 1" for i in range(6)]
++    if extra_row:
++        lines += ["12 -3"]
++    lines += ["HCOORD", "6"]
++    lines += [f"0 {i} {r} {c} {2.2 if nonmatching and i == 0 else 2}" for i, (r, c) in enumerate(pairs)]
++    lines += ["DCOORD", "10"]
++    lines += [f"0 {r} {c} {1 if r == c else -1}" for r in range(n) for c in range(r + 1)]
++    return "\n".join(lines) + "\n", pairs
++
++
++def solve(binary, path, solution, improve=True, rounds=8, stopfirst=False):
++    cmds = [f"read {path}", "set heuristics emphasis off", "set heuristics sdpgramround freq 0",
++            f"set heuristics sdpgramround improve {'TRUE' if improve else 'FALSE'}",
++            f"set heuristics sdpgramround rounds {rounds}",
++            "set presolving maxrounds 0", "set limits nodes 1"]
++    if stopfirst:
++        cmds.append("set limits solutions 1")
++    cmds += ["optimize", "display statistics", f"write solution {solution}", "quit"]
++    args = [binary]
++    for cmd in cmds:
++        args.extend(["-c", cmd])
++    result = subprocess.run(args, capture_output=True, text=True, timeout=30, check=True)
++    match = re.search(r"^\s*sdpgramround\s*:\s*\S+\s+\S+\s+(\d+)\s+(\d+)\s+(\d+)",
++                      result.stdout, re.MULTILINE)
++    assert match, result.stdout
++    return tuple(map(int, match.groups())), result.stdout
++
++
++def main():
++    if len(sys.argv) != 2:
++        raise SystemExit(__doc__)
++    binary = str(Path(sys.argv[1]).resolve())
++    with tempfile.TemporaryDirectory() as tmp:
++        tmp = Path(tmp)
++        good, pairs = fixture()
++        path, sol = tmp / "good.cbf", tmp / "good.sol"
++        path.write_text(good)
++        stats, output = solve(binary, path, sol)
++        assert stats[0] >= 1 and stats[1] >= 1, output
++        text = sol.read_text()
++        values = [0] * len(pairs)
++        for m in re.finditer(r"^x_(\d+)\s+([-+0-9.eE]+)", text, re.MULTILINE):
++            values[int(m.group(1))] = float(m.group(2))
++        assert all(v in (0, 1) for v in values)
++        # A balanced two-way partition of four vertices has two within-group edges.
++        assert sum(values) == 2
++        membership = {(r, c): values[i] for i, (r, c) in enumerate(pairs)}
++        for a in range(4):
++            for b in range(a):
++                for c in range(b):
++                    # Binary PSD Gram entries define an equivalence relation.
++                    x, y, z = membership[a, b], membership[a, c], membership[b, c]
++                    assert x + y + z != 2
++        bad, _ = fixture(extra_row=True)
++        path.write_text(bad)
++        stats, output = solve(binary, path, tmp / "other.sol")
++        assert stats[1] == 0, output  # every balanced sample violates sum(x) >= 3
++        bad, _ = fixture(nonmatching=True)
++        path.write_text(bad)
++        stats, output = solve(binary, path, tmp / "nonmatching.sol")
++        assert stats[1] == 0, output  # a perturbed affine coefficient must not match
++        bad, _ = fixture(fixed_first=True)
++        path.write_text(bad)
++        stats, output = solve(binary, path, tmp / "fixed.sol")
++        assert stats[1] == 0, output  # a globally fixed pair cannot be freely randomized
++        weighted, _ = fixture(weights=[9, 1, 8, 7, 5, 9])
++        path.write_text(weighted)
++        base = tmp / "weighted-base.sol"
++        improved = tmp / "weighted-improved.sol"
++        solve(binary, path, base, improve=False, rounds=1, stopfirst=True)
++        solve(binary, path, improved, improve=True, rounds=1, stopfirst=True)
++        def objective(solfile):
++            match = re.search(r"^objective value:\s*([-+0-9.eE]+)", solfile.read_text(), re.MULTILINE)
++            assert match
++            return float(match.group(1))
++        assert objective(improved) <= objective(base)
++        assert objective(base) > 6  # this seed starts from a strictly worse balanced partition
++        assert objective(improved) == 6  # enumerate the three balanced two-group assignments
++        weighted, _ = fixture(weights=[1, 9, 8, 7, 6, 5], maximize=True)
++        path.write_text(weighted)
++        solve(binary, path, base, improve=False, rounds=1, stopfirst=True)
++        solve(binary, path, improved, improve=True, rounds=1, stopfirst=True)
++        assert objective(base) < 15, (objective(base), objective(improved))
++        assert objective(improved) == 15, (objective(base), objective(improved))
++    print("Gram candidates accepted only when the complete original model is feasible")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/check/test_sdprand_retries.py b/check/test_sdprand_retries.py
+new file mode 100644
+index 0000000..0e7372e
+--- /dev/null
++++ b/check/test_sdprand_retries.py
+@@ -0,0 +1,61 @@
++#!/usr/bin/env python3
++"""Exercise randomized root retries on the small CBF example.
++
++Usage: python3 check/test_sdprand_retries.py /path/to/scipsdp
++"""
++
++import os
++from pathlib import Path
++import re
++import subprocess
++import sys
++
++
++def solve(binary, instance, rounds, backtrack=False):
++    commands = [
++        f"read {instance}",
++        "set heuristics emphasis off",
++        "set heuristics sdprand freq 1",
++        f"set heuristics sdprand rootrounds {rounds}",
++        f"set heuristics sdprand backtrack {'TRUE' if backtrack else 'FALSE'}",
++        "set limits nodes 1",
++        "optimize",
++        "display solution",
++        "quit",
++    ]
++    args = [binary]
++    for command in commands:
++        args.extend(["-c", command])
++    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
++    result = subprocess.run(args, text=True, capture_output=True, env=env, timeout=30, check=True)
++    assert "node limit reached" in result.stdout, result.stdout
++    return result.stdout
++
++
++def main():
++    if len(sys.argv) != 2:
++        raise SystemExit(__doc__)
++    binary = str(Path(sys.argv[1]).resolve())
++    instance = Path(__file__).resolve().parent.parent / "instances/example_small_cbf.cbf"
++    single = solve(binary, instance, 1)
++    repeated = solve(binary, instance, 10)
++    reversed_decision = solve(binary, instance, 1, backtrack=True)
++    assert "no solution available" in single
++    for output in (repeated, reversed_decision):
++        vals = {}
++        for var in range(3):
++            match = re.search(rf"^x_{var}\s+([-+0-9.eE]+)", output, re.MULTILINE)
++            assert match, output
++            vals[var] = float(match.group(1))
++        x, y, z = (vals[i] for i in range(3))
++        # Check the original linear and PSD constraints independently of SCIP's checker.
++        assert all(v == round(v) and -10 <= v <= 10 for v in (x, y, z))
++        assert 1 <= x + y + z <= 8
++        assert x >= 0 and z >= 0 and x * z - y * y >= -1e-8
++        assert z >= 0 and z * 2.1 - x * x >= -1e-8
++        assert x - 2 * y - z < 0
++    print("root retries produced an independently checked feasible incumbent")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/src/scipsdp/heur_sdprand.c b/src/scipsdp/heur_sdprand.c
+index 3673f90..22fae09 100644
+--- a/src/scipsdp/heur_sdprand.c
++++ b/src/scipsdp/heur_sdprand.c
+@@ -39,6 +39,7 @@
+ 
+ #include "heur_sdprand.h"
+ #include "relax_sdp.h"
++#include "cons_sdp.h"
+ 
+ /* turn off lint warnings for whole file: */
+ /*lint --e{788,818}*/
+@@ -60,6 +61,14 @@
+ 
+ #define DEFAULT_RANDSEED                211  /**< default random seed */
+ #define DEFAULT_RUNFORLP                FALSE/**< Should randomized rounding be applied if we are solving LPs? */
++#define DEFAULT_ROOTROUNDS                1  /**< maximum independent rounding attempts at the root */
++#define DEFAULT_ROOTTIME                5.0  /**< maximum time in seconds before starting another root attempt */
++#define DEFAULT_BACKTRACK              FALSE /**< try the other rounding direction after propagation cutoff */
++#define MAX_ROUND_BACKTRACKS            128  /**< maximum opposite-direction trials per attempt */
++#define GRAM_MAXSIZE                    256  /**< maximum dimension of a recognized Gram block */
++#define GRAM_ROUNDS                       8  /**< balanced candidate partitions to try */
++#define GRAM_MAXTIME                    2.0  /**< maximum time before starting a further candidate check */
++#define GRAM_MAXSWAPS                   100  /**< maximum objective-improving pair exchanges per candidate */
+ 
+ /* locally defined heuristic data */
+ struct SCIP_HeurData
+@@ -67,6 +76,10 @@ struct SCIP_HeurData
+    SCIP_SOL*             sol;                /**< working solution */
+    SCIP_RANDNUMGEN*      randnumgen;         /**< random number generator */
+    SCIP_Bool             runforlp;           /**< Should randomized rounding be applied if we are solving LPs? */
++   SCIP_Bool             roottried;          /**< whether the root retry budget was already used */
++   SCIP_Bool             backtrack;          /**< retry the opposite direction after a probing cutoff */
++   int                   rootrounds;         /**< maximum number of root attempts */
++   SCIP_Real             roottime;           /**< time budget for starting root attempts */
+ };
+ 
+ 
+@@ -124,6 +137,7 @@ SCIP_DECL_HEURINIT(heurInitSdprand)
+    /* create working solution and random number generator */
+    SCIP_CALL( SCIPcreateSol(scip, &heurdata->sol, heur) );
+    SCIP_CALL( SCIPcreateRandom(scip, &(heurdata->randnumgen), SCIPinitializeRandomSeed(scip, DEFAULT_RANDSEED), TRUE) );
++   heurdata->roottried = FALSE;
+ 
+    return SCIP_OKAY;
+ }
+@@ -148,9 +162,14 @@ SCIP_DECL_HEUREXIT(heurExitSdprand)
+    return SCIP_OKAY;
+ }
+ 
+-/** execution method of primal heuristic */
++/** perform one randomized rounding attempt */
+ static
+-SCIP_DECL_HEUREXEC(heurExecSdprand)
++SCIP_RETCODE runSdprand(
++   SCIP*                 scip,
++   SCIP_HEUR*            heur,
++   SCIP_Bool             nodeinfeasible,
++   SCIP_RESULT*          result
++   )
+ {  /*lint --e{715}*/
+    SCIP_HEURDATA* heurdata;
+    SCIP_CONSHDLR* conshdlrsdp;
+@@ -166,6 +185,7 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+    int freq = -1;
+    int nfixed = 0;
+    int nrounded = 0;
++   int nbacktracks = 0;
+    int nvars;
+    int v;
+ 
+@@ -366,6 +386,9 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+ 
+       if ( lbadjust || ubadjust )
+       {
++         int olddepth;
++
++         olddepth = SCIPgetProbingDepth(scip);
+          SCIP_CALL( SCIPnewProbingNode(scip) );
+ 
+          /* tighten the bounds to fix the variable for the probing node */
+@@ -382,6 +405,28 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+ 
+          /* call propagation routines for the reduced problem */
+          SCIP_CALL( SCIPpropagateProbing(scip, 1, &cutoff, &ndomreds) );
++
++         /* A failed probing decision proves only that this direction is
++          * impossible in the current probing path. Try the other adjacent
++          * integer value, if it was allowed before the decision. */
++         if ( cutoff && heurdata->backtrack && nbacktracks < MAX_ROUND_BACKTRACKS && ! SCIPisStopped(scip) )
++         {
++            SCIP_Real other = SCIPisFeasEQ(scip, newval, floorval) ? ceilval : floorval;
++
++            if ( SCIPisFeasGE(scip, other, lb) && SCIPisFeasLE(scip, other, ub) )
++            {
++               SCIP_CALL( SCIPbacktrackProbing(scip, olddepth) );
++               SCIP_CALL( SCIPnewProbingNode(scip) );
++               if ( SCIPisGT(scip, other, lb) )
++                  SCIP_CALL( SCIPchgVarLbProbing(scip, var, other) );
++               if ( SCIPisLT(scip, other, ub) )
++                  SCIP_CALL( SCIPchgVarUbProbing(scip, var, other) );
++               cutoff = FALSE;
++               SCIP_CALL( SCIPpropagateProbing(scip, 1, &cutoff, &ndomreds) );
++               newval = other;
++               ++nbacktracks;
++            }
++         }
+       }
+ 
+       /* change solution value */
+@@ -407,8 +452,8 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+             assert( ! SCIPvarIsIntegral(vars[v]) || SCIPisFeasIntegral(scip, SCIPgetSolVal(scip, heurdata->sol, vars[v])) );
+ #endif
+ 
+-         /* try to add solution to SCIP - do not need to check integrality here */
+-         SCIP_CALL( SCIPtrySol(scip, heurdata->sol, FALSE, FALSE, FALSE, FALSE, TRUE, &success) );
++         /* Probing propagation can change other bounds; validate the whole candidate. */
++         SCIP_CALL( SCIPtrySol(scip, heurdata->sol, FALSE, TRUE, TRUE, TRUE, TRUE, &success) );
+ 
+          if ( success )
+          {
+@@ -470,6 +515,297 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+    return SCIP_OKAY;
+ }
+ 
++/** execution method of the randomized rounding primal heuristic */
++static
++SCIP_DECL_HEUREXEC(heurExecSdprand)
++{  /*lint --e{715}*/
++   SCIP_HEURDATA* heurdata;
++   SCIP_RESULT roundresult;
++   SCIP_Real starttime;
++   int round;
++
++   heurdata = SCIPheurGetData(heur);
++   assert( heurdata != NULL );
++
++   /* Only retry at the root, once per solve, before an incumbent exists.  LP-only
++    * execution and all other nodes retain the original single-attempt behavior. */
++   if ( nodeinfeasible || SCIPgetDepth(scip) != 0 || heurdata->roottried ||
++      SCIPgetBestSol(scip) != NULL || ! SCIPisRelaxSolValid(scip) || heurdata->rootrounds <= 1 )
++      return runSdprand(scip, heur, nodeinfeasible, result);
++
++   heurdata->roottried = TRUE;
++   starttime = SCIPgetSolvingTime(scip);
++   *result = SCIP_DIDNOTRUN;
++
++   for (round = 0; round < heurdata->rootrounds && ! SCIPisStopped(scip); ++round)
++   {
++      if ( round > 0 && (SCIPgetBestSol(scip) != NULL ||
++            SCIPgetSolvingTime(scip) - starttime >= heurdata->roottime) )
++         break;
++
++      SCIP_CALL( runSdprand(scip, heur, FALSE, &roundresult) );
++      /* SCIPendProbing() restores the relaxation solution and its LP-inclusion
++       * flag, so each attempt starts from the same root relaxation. */
++      *result = roundresult;
++      if ( roundresult != SCIP_DIDNOTFIND )
++         break;
++   }
++
++   return SCIP_OKAY;
++}
++
++/** Generate balanced co-membership candidates for a recognized centered Gram block.
++ *
++ * This is a candidate generator only: all original constraints, bounds and
++ * integrality are checked by SCIP before a solution is stored.  In particular,
++ * near-matching coefficients are never used to certify PSD or a dual bound.
++ */
++static
++SCIP_DECL_HEUREXEC(heurExecSdpGramround)
++{  /*lint --e{715}*/
++   SCIP_CONSHDLR* conshdlr;
++   SCIP_CONS* cons;
++   SCIP_VAR** vars;
++   SCIP_Real** vals;
++   SCIP_Real* constvals;
++   SCIP_Real* constmat;
++   SCIP_Real* weights;
++   SCIP_RANDNUMGEN* randnumgen;
++   int** rows;
++   int** cols;
++   int* varnnz;
++   int* constrows;
++   int* constcols;
++   int* seen;
++   int* seenvars;
++   int* order;
++   int* labels;
++   SCIP_Real diag;
++   SCIP_Real offdiag;
++   SCIP_Real coeff;
++   SCIP_Real tol;
++   SCIP_Real starttime;
++   SCIP_Bool recognized;
++   SCIP_Bool improve;
++   int blocksize;
++   int nvars;
++   int nnonz;
++   int nconst;
++   int arraylength;
++   int ngroups;
++   int rounds;
++   int trial;
++   int i;
++   int j;
++
++   *result = SCIP_DIDNOTRUN;
++   if ( nodeinfeasible || SCIPgetSubscipDepth(scip) > 0 )
++      return SCIP_OKAY;
++   conshdlr = SCIPfindConshdlr(scip, "SDP");
++   if ( conshdlr == NULL || SCIPconshdlrGetNConss(conshdlr) != 1 )
++      return SCIP_OKAY;
++   cons = SCIPconshdlrGetConss(conshdlr)[0];
++   blocksize = SCIPconsSdpGetBlocksize(scip, cons);
++   nvars = SCIPconsSdpGetNVars(scip, cons);
++   if ( blocksize < 2 || blocksize > GRAM_MAXSIZE ||
++      nvars != blocksize * (blocksize - 1) / 2 || SCIPgetNVars(scip) != nvars )
++      return SCIP_OKAY;
++
++   SCIP_CALL( SCIPconsSdpGetNNonz(scip, cons, &nnonz, &nconst) );
++   if ( nnonz != nvars || nconst != blocksize * (blocksize + 1) / 2 )
++      return SCIP_OKAY;
++
++   SCIP_CALL( SCIPallocBufferArray(scip, &vars, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &varnnz, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &cols, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &rows, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &vals, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &constcols, nconst) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &constrows, nconst) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &constvals, nconst) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &constmat, blocksize * blocksize) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &seen, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &seenvars, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &order, blocksize) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &labels, blocksize) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &weights, blocksize * blocksize) );
++
++   arraylength = nvars;
++   SCIP_CALL( SCIPconsSdpGetData(scip, cons, &nvars, &nnonz, &blocksize, &arraylength,
++         varnnz, cols, rows, vals, vars, &nconst, constcols, constrows, constvals, NULL, NULL, NULL) );
++   SCIP_CALL( SCIPconsSdpGetFullConstMatrix(scip, cons, constmat) );
++
++   /* M(x) = sum A_j x_j - A_0.  Recognize a positive scaling of
++    * X - J/k, where X has unit diagonal and binary co-membership entries. */
++   diag = -constmat[0];
++   offdiag = -constmat[1];
++   recognized = diag > 0.0 && offdiag < 0.0;
++   ngroups = 0;
++   if ( recognized )
++   {
++      SCIP_Real kval = 1.0 - diag / offdiag;
++      if ( kval < 1.5 || kval > blocksize + 0.5 )
++         recognized = FALSE;
++      else
++      {
++         ngroups = (int) (kval + 0.5);
++         if ( REALABS(kval - ngroups) > 1e-5 || ngroups < 2 || ngroups > blocksize )
++            recognized = FALSE;
++      }
++   }
++   coeff = diag - offdiag;
++   tol = 1e-7 * MAX(1.0, MAX(REALABS(diag), REALABS(coeff)));
++   for (i = 0; i < blocksize && recognized; ++i)
++      for (j = 0; j < blocksize; ++j)
++         if ( REALABS(-constmat[i * blocksize + j] - (i == j ? diag : offdiag)) > tol )
++         {
++            recognized = FALSE;
++            break;
++         }
++   BMSclearMemoryArray(seen, nvars);
++   BMSclearMemoryArray(seenvars, nvars);
++   for (i = 0; i < nvars && recognized; ++i)
++   {
++      int r;
++      int c;
++      int pos;
++      int idx;
++
++      if ( varnnz[i] != 1 || ! SCIPvarIsIntegral(vars[i]) ||
++         ! SCIPisFeasLE(scip, SCIPvarGetLbGlobal(vars[i]), 0.0) ||
++         ! SCIPisFeasGE(scip, SCIPvarGetUbGlobal(vars[i]), 1.0) ||
++         REALABS(vals[i][0] - coeff) > tol )
++      {
++         recognized = FALSE;
++         break;
++      }
++      r = rows[i][0];
++      c = cols[i][0];
++      idx = SCIPvarGetProbindex(vars[i]);
++      if ( r < 0 || r >= blocksize || c < 0 || c >= r || idx < 0 || idx >= nvars )
++      {
++         recognized = FALSE;
++         break;
++      }
++      pos = r * (r - 1) / 2 + c;
++      if ( seen[pos] || seenvars[idx] )
++      {
++         recognized = FALSE;
++         break;
++      }
++      seen[pos] = TRUE;
++      seenvars[idx] = TRUE;
++   }
++
++   if ( recognized )
++   {
++      *result = SCIP_DIDNOTFIND;
++      SCIP_CALL( SCIPgetBoolParam(scip, "heuristics/sdpgramround/improve", &improve) );
++      SCIP_CALL( SCIPgetIntParam(scip, "heuristics/sdpgramround/rounds", &rounds) );
++      if ( improve )
++      {
++         BMSclearMemoryArray(weights, blocksize * blocksize);
++         for (i = 0; i < nvars; ++i)
++         {
++            int r = rows[i][0];
++            int c = cols[i][0];
++            weights[r * blocksize + c] = SCIPvarGetObj(vars[i]);
++            weights[c * blocksize + r] = SCIPvarGetObj(vars[i]);
++         }
++      }
++      SCIP_CALL( SCIPcreateRandom(scip, &randnumgen, SCIPinitializeRandomSeed(scip, DEFAULT_RANDSEED), TRUE) );
++      starttime = SCIPgetSolvingTime(scip);
++      for (trial = 0; trial < rounds && ! SCIPisStopped(scip); ++trial)
++      {
++         SCIP_SOL* sol;
++         SCIP_Bool success;
++         int pos = 0;
++
++         if ( trial > 0 && SCIPgetSolvingTime(scip) - starttime >= GRAM_MAXTIME )
++            break;
++         for (i = 0; i < blocksize; ++i)
++            order[i] = i;
++         SCIPrandomPermuteIntArray(randnumgen, order, 0, blocksize);
++         for (i = 0; i < ngroups; ++i)
++         {
++            int groupsize = blocksize / ngroups + (i < blocksize % ngroups);
++            for (j = 0; j < groupsize; ++j)
++               labels[order[pos++]] = i;
++         }
++         assert( pos == blocksize );
++
++         /* Swapping two labels preserves group sizes and the Gram structure.
++          * This is only an objective-guided candidate refinement; other
++          * constraints are checked on the completed solution below. */
++         if ( improve )
++         {
++            int swaps;
++            for (swaps = 0; swaps < GRAM_MAXSWAPS && ! SCIPisStopped(scip); ++swaps)
++            {
++               SCIP_Real bestdelta = 0.0;
++               int bestu = -1;
++               int bestv = -1;
++               int u;
++               int v;
++
++               if ( SCIPgetSolvingTime(scip) - starttime >= GRAM_MAXTIME )
++                  break;
++               for (u = 0; u < blocksize; ++u)
++                  for (v = u + 1; v < blocksize; ++v)
++                  {
++                     SCIP_Real delta = 0.0;
++                     int w;
++                     if ( labels[u] == labels[v] )
++                        continue;
++                     for (w = 0; w < blocksize; ++w)
++                     {
++                        int sign;
++                        if ( w == u || w == v )
++                           continue;
++                        sign = (labels[w] == labels[v]) - (labels[w] == labels[u]);
++                        delta += sign * (weights[u * blocksize + w] - weights[v * blocksize + w]);
++                     }
++                     if ( delta < bestdelta - 1e-9 )
++                     {
++                        bestdelta = delta;
++                        bestu = u;
++                        bestv = v;
++                     }
++                  }
++               if ( bestu < 0 )
++                  break;
++               j = labels[bestu];
++               labels[bestu] = labels[bestv];
++               labels[bestv] = j;
++            }
++         }
++         SCIP_CALL( SCIPcreateSol(scip, &sol, heur) );
++         for (i = 0; i < nvars; ++i)
++            SCIP_CALL( SCIPsetSolVal(scip, sol, vars[i], labels[rows[i][0]] == labels[cols[i][0]] ? 1.0 : 0.0) );
++         SCIP_CALL( SCIPtrySolFree(scip, &sol, FALSE, TRUE, TRUE, TRUE, TRUE, &success) );
++         if ( success )
++            *result = SCIP_FOUNDSOL;
++      }
++      SCIPfreeRandom(scip, &randnumgen);
++   }
++
++   SCIPfreeBufferArray(scip, &weights);
++   SCIPfreeBufferArray(scip, &labels);
++   SCIPfreeBufferArray(scip, &order);
++   SCIPfreeBufferArray(scip, &seenvars);
++   SCIPfreeBufferArray(scip, &seen);
++   SCIPfreeBufferArray(scip, &constmat);
++   SCIPfreeBufferArray(scip, &constvals);
++   SCIPfreeBufferArray(scip, &constrows);
++   SCIPfreeBufferArray(scip, &constcols);
++   SCIPfreeBufferArray(scip, &vals);
++   SCIPfreeBufferArray(scip, &rows);
++   SCIPfreeBufferArray(scip, &cols);
++   SCIPfreeBufferArray(scip, &varnnz);
++   SCIPfreeBufferArray(scip, &vars);
++   return SCIP_OKAY;
++}
++
+ 
+ /*
+  * heuristic specific interface methods
+@@ -505,5 +841,28 @@ SCIP_RETCODE SCIPincludeHeurSdpRand(
+          "Should randomized rounding be applied if we are solving LPs?",
+          &heurdata->runforlp, FALSE, DEFAULT_RUNFORLP, NULL, NULL) );
+ 
++   SCIP_CALL( SCIPaddIntParam(scip, "heuristics/sdprand/rootrounds",
++         "maximum independent randomized rounding attempts at the root",
++         &heurdata->rootrounds, FALSE, DEFAULT_ROOTROUNDS, 1, 1000, NULL, NULL) );
++   SCIP_CALL( SCIPaddRealParam(scip, "heuristics/sdprand/roottime",
++         "time budget in seconds for starting additional root rounding attempts",
++         &heurdata->roottime, FALSE, DEFAULT_ROOTTIME, 0.0, SCIP_REAL_MAX, NULL, NULL) );
++   SCIP_CALL( SCIPaddBoolParam(scip, "heuristics/sdprand/backtrack",
++         "try the opposite rounding direction after a probing propagation cutoff",
++         &heurdata->backtrack, FALSE, DEFAULT_BACKTRACK, NULL, NULL) );
++
++   /* This inexpensive candidate generator operates before presolving so its
++    * strict affine recognition is unaffected by aggregation. */
++   SCIP_CALL( SCIPincludeHeurBasic(scip, &heur, "sdpgramround",
++         "balanced candidate generation for centered co-membership Gram blocks",
++         'g', -1000000, 0, 0, -1, SCIP_HEURTIMING_BEFOREPRESOL, FALSE,
++         heurExecSdpGramround, NULL) );
++   SCIP_CALL( SCIPaddBoolParam(scip, "heuristics/sdpgramround/improve",
++         "improve Gram-rounding candidates with balanced objective-guided swaps",
++         NULL, FALSE, TRUE, NULL, NULL) );
++   SCIP_CALL( SCIPaddIntParam(scip, "heuristics/sdpgramround/rounds",
++         "maximum number of balanced Gram-rounding candidates",
++         NULL, FALSE, GRAM_ROUNDS, 0, 1000, NULL, NULL) );
++
+    return SCIP_OKAY;
+ }

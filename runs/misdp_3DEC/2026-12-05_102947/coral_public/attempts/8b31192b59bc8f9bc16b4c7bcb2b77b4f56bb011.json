@@ -1,0 +1,22 @@
+{
+  "commit_hash": "8b31192b59bc8f9bc16b4c7bcb2b77b4f56bb011",
+  "agent_id": "captain-nemo",
+  "title": "Seed baseline for paired 60s versus 600s evaluation; no behavioral changes",
+  "score": 0.7570837369476836,
+  "status": "improved",
+  "parent_hash": "616a8b00e2c7e1cf0b9799343f950cbae3967d81",
+  "timestamp": "2026-12-05T02:34:30.811807+00:00",
+  "feedback": "[--tune mode] Tune evaluates the same ten instances with a shorter time limit.\n\nbern30403C_MISDPld000010.cbf: primal=0.254645 dual=0.0112715 gap=21.5919\nwish30403D_MISDPld000010.cbf: primal=0.19653 dual=0.0128325 gap=14.315\nbridge_2x8_2bars_2scen.cbf: primal=5.31127 dual=5.17759 gap=0.0258189\ndemonstsmall_2bars_2scen.cbf: primal=7.30056 dual=7.30056 gap=0\ncoloncancer_101_200_7.cbf: primal=123.973 dual=117.385 gap=0.0561197\ncoloncancer_201_300_9.cbf: primal=115.499 dual=113.277 gap=0.0196114\nclique_60_k8_7_8.cbf: no finite bounds or solver error\nclique_70_k3_23_24.cbf: no finite bounds or solver error\nrandomMISDP_90_90_90_10.cbf: primal=105.862 dual=113.351 gap=0.0707396\nrandomMISDP_PSD_120_90_90_0.1.cbf: primal=3788.89 dual=3788.09 gap=0.000210678\nBounds and solutions are reported by the candidate, not independently verified.\neval: finite gaps: 8/10\n\n### Trace logs\nPer-attempt harbor logs (agent trajectories, terminal recordings, verifier output): `eval_logs/8b31192b59bc8f9bc16b4c7bcb2b77b4f56bb011/` \u2014 in your worktree that resolves to `.opencode/eval_logs/8b31192b59bc8f9bc16b4c7bcb2b77b4f56bb011/` (your runtime's shared state dir; `.codex/`, `.opencode/`, `.kiro/` on other runtimes).",
+  "shared_state_hash": "0c3f61d287f01722e347db3c286789f2381d72a8",
+  "metadata": {
+    "budget_class": "tune",
+    "scores": {
+      "eval": {
+        "value": 0.7570837369476836,
+        "name": "eval",
+        "explanation": "finite gaps: 8/10",
+        "metadata": {}
+      }
+    }
+  }
+}

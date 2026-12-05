@@ -248,9 +248,20 @@ def _worktree_reads(
     bystanders pick up the new boundary at their own next restart.
     """
     agents_dir = worktree_path.parent
+    own_path = str(worktree_path.resolve())
+    # Linux (bubblewrap): a read grant on the agent's own worktree or on an
+    # ancestor of it is bind-mounted read-only *after* the write grant, so
+    # when an ancestor of the run dir is in denyRead (e.g. deny_read: ["/data"])
+    # the own worktree ends up read-only and the agent cannot start. The own
+    # worktree is already readable through allowWrite, so on Linux single-
+    # island runs grant siblings individually (from the manager's roster,
+    # which also covers not-yet-created worktrees) and leave the own one out.
+    linux = sys.platform.startswith("linux")
     if not (coral_dir / "islands").exists():
+        if linux and sibling_worktrees:
+            return sorted({str(p.resolve()) for p in sibling_worktrees} - {own_path})
         return [str(agents_dir.resolve())]
-    reads = {str(worktree_path.resolve())}
+    reads = {own_path}
     if sibling_worktrees:
         reads.update(str(p.resolve()) for p in sibling_worktrees)
     else:
@@ -271,9 +282,15 @@ def _run_dir_reads(
     of ``.coral/private/`` would resurrect it. Other runs are simply never
     allowed back.
     """
+    # Linux (bubblewrap): a read grant on the run repo is an ancestor of the
+    # writable repo/.git and re-mounts it read-only once an ancestor of the
+    # run dir is in denyRead, so `coral eval` fails at `git add` (index.lock:
+    # Read-only file system). repo/.git is readable via allowWrite, which is
+    # all worktree git ops need, so skip the repo grant there.
+    repo_reads = [] if sys.platform.startswith("linux") else [str(repo_dir.resolve())]
     reads = [
         *_worktree_reads(worktree_path, coral_dir, sibling_worktrees),
-        str(repo_dir.resolve()),  # run repo (worktree git ops read its .git)
+        *repo_reads,  # run repo (worktree git ops read its .git)
         str((coral_dir / "public").resolve()),
         str((coral_dir / "islands").resolve()),  # multi-island shared state
         str((coral_dir / ".git").resolve()),  # checkpoint history (coral notes --history)

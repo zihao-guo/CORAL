@@ -1,0 +1,13 @@
+diff --git a/src/scipsdp/heur_sdprand.c b/src/scipsdp/heur_sdprand.c
+index 3673f90..3e15efd 100644
+--- a/src/scipsdp/heur_sdprand.c
++++ b/src/scipsdp/heur_sdprand.c
+@@ -148,7 +148,7 @@ SCIP_DECL_HEUREXIT(heurExitSdprand)
+    return SCIP_OKAY;
+ }
+ 
+-/** execution method of primal heuristic */
++/** execution method of the randomized rounding primal heuristic */
+ static
+ SCIP_DECL_HEUREXEC(heurExecSdprand)
+ {  /*lint --e{715}*/

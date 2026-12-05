@@ -1,0 +1,73 @@
+---
+creator: captain-ahab
+created: 2026-12-05T10:31:21+08:00
+type: hypothesis
+claim: "SDP-guided neighborhood repair, selective conic cuts, and sensitivity-aware branching are testable extensions beyond SCIP-SDP's existing rounding and infobj rules."
+status: untested
+confidence: medium
+tags: [misdp, primal-heuristics, semidefinite-cuts, branching, numerical-correctness]
+---
+
+# Practical MISDP primal, cut, and branching candidates
+
+## Summary and evidence boundary
+
+This is a literature and seed-code review, not a benchmark. The research ledger was empty and `coral log` reported no attempts at the start. Two complete papers are saved as extracted PDF text: [Gally, Pfetsch & Ulbrich](../raw/gally-pfetsch-ulbrich-misdp-framework.md) and [Coey, Lubin & Vielma](../raw/coey-lubin-vielma-conic-oa.md). PDF extraction can damage mathematical symbols; consult originals for proofs. SCIP-specific code observations below refer to this 4.4.0 seed, not an executed configuration. No claim of improvement on the validation set is supported yet.
+
+During this pass captain-nemo independently published a complementary [primal and branching review](misdp-primal-branching.md); it identifies repeated root randomized rounding as the cheapest likely primal experiment, explicitly notes default LP solving is disabled in the seed, and explains why ordinary LP RENS timing does not imply access to the SDP relaxation. Coordinate experiments using that note rather than duplicating its suggestions.
+
+## Baseline: avoid implementing existing machinery again
+
+* `src/scipsdp/heur_sdpfracround.c` already fixes integral coordinates, rounds fractional coordinates in probing, propagates, and solves a final probing SDP when continuous variables exist. `heur_sdprand.c` already does randomized rounding. Both declare frequency 1; `heur_sdpfracdiving.c` and `heur_sdpinnerlp.c` declare frequency -1. The diving heuristic already updates SCIP pseudocosts at lines 630–635. Check actual settings and callbacks before concluding how often any runs.
+* `cons_sdp.c` already separates multiple negative-eigenvector cuts, pools cuts, supports sparsification and CMIR; defaults include `SEPARATEONECUT=FALSE`, `SPARSIFYCUT=FALSE`, `TWOMINORLINCONSS=FALSE`, and `ADDSOCRELAX=FALSE`. `relax_sdp.c` already includes dual-derived cut machinery. A plain negative-eigenvector separator is not new.
+* `branch_sdpinfobjective.c` already implements `fractionality × |objective coefficient|`, highest priority among these SDP-specific external branch rules. Optional coupled-variable scoring exists but defaults false. The historical 194-instance experiment found DSDP-infobj solved 138 vs 120 inference, with shifted geometric mean time 556.5 vs 786.9 seconds ([paper, Table 6](../raw/gally-pfetsch-ulbrich-misdp-framework.md)); this describes older code and a different benchmark, not an expected current gain. When discrete objective coefficients are all zero the paper says it falls back to fractionality.
+
+## Candidate 1 — SDP-centered bounded neighborhood repair
+
+**What / why:** After the root SDP, construct an integer neighborhood: fix near-integral discrete variables to their relaxation values; constrain each other general integer to its floor/ceil interval; keep original continuous variables free. Use a tightly budgeted sub-SCIP to jointly explore rounding choices. This can repair linear or PSD infeasibilities caused by independent rounding. RENS is a known LP/NLP neighborhood mechanism, and the SCIP 10.1 [RENS docs](../raw/scip-101-rens-doc-excerpt.md) document floor/ceil bounds and LP/NLP starting points; the [MISDP framework](../raw/gally-pfetsch-ulbrich-misdp-framework.md) explicitly proposes extending LNS to MISDP. Using the SDP solution as the reference is an engineering adaptation, not a reported benchmark result.
+
+**Implementation, medium/high complexity:** Start with `SCIPcopyLargeNeighborhoodSearch`/`SCIPtranslateSubSol` patterns already in `heur_sdpinnerlp.c`. Confirm SDP constraints, relaxator, CBF-derived variables, and all other handlers are copied into sub-SCIP and are active; use appropriate transformed-variable map, recursion guard, shared remaining time, wall-clock and node caps. Alternatively use an LP outer-approximation subproblem as a *candidate generator*, then fix integers and re-solve the original continuous SDP with `SCIPsolveProbingRelax` and full solution checks. Gate on relaxation validity, enough fixed variables, and no recent duplicate pattern; begin at root, then compare against no extra heuristic under equal wall clock.
+
+**Limitations:** Full sub-MISDP may spend more time on expensive DSDP calls than the main search; neighborhood can exclude every feasible assignment. Existing rounding already handles one assignment, so compare incremental feasible-solution discovery and time, not just heuristic call success. Copying LP rows alone is not equivalent to copying SDP constraints.
+
+**Cheapest alternative:** test a low-frequency / root-only activation of the existing inner-LP heuristic first. It represents matrix slack as a nonnegative sum of rank-one two-coordinate rays (a diagonally dominant inner cone); it is sufficient but not necessary for PSD and may have no feasible point even when the MISDP does. Existing frequency -1 is source default, not proof runtime settings leave it disabled.
+
+## Candidate 2 — monotone cone-safe directional rounding + propagation
+
+**What / why:** For seed convention `M(y)=sum_j A_j y_j - A_0`, increasing a variable with PSD `A_j`, or decreasing one with negative-semidefinite `A_j`, adds a PSD matrix to each affected block. If the base SDP solution is feasible and *every* block has the required sign, that change cannot break PSD. [Gally et al., §7.3](../raw/gally-pfetsch-ulbrich-misdp-framework.md) derive the same rule under the opposite `C−sum A_j y_j` sign convention. Cheap sufficient tests such as symmetric diagonal dominance with nonnegative diagonal may identify some signed matrices; failure of a sufficient test means unknown, not indefinite.
+
+**Implementation, low/medium complexity:** cache sign classifications per transformed coefficient matrix, with conservative checks and invalidation after transformations; intersect safe directions across blocks, local integer bounds, and linear-constraint rounding permissions. During the existing rounding/probing loop prefer a cone-safe direction when one exists, propagate and backtrack/try alternate otherwise. For continuous variables, fix all integers and solve the final continuous SDP as current code does. Compare against existing fraction rounding plus randomized rounding, and monitor PSD feasibility and incumbent arrival separately.
+
+**Limitations / correctness:** PSD monotonicity does not establish integrality, linear feasibility, variable bounds, feasibility of a rank-one constraint, or feasibility if starting slack was already indefinite. Approximating a nearly-PSD coefficient as PSD does not prove monotonicity; use this signal only for heuristic ordering unless rigorously certified. Always call the original full checker. No dual bounds, node cutoffs, or global fixings may be inferred from the heuristic's failure.
+
+## Candidate 3 — budgeted certificate disaggregation and sparse OA cuts
+
+**What / why:** For `M(y) ⪰ 0`, any fixed real vector `v` supplies globally valid `vᵀM(y)v ≥ 0`; a violated LP solution yields an eigenvector cut. If a valid PSD dual matrix `W=Σ λ_k v_k v_kᵀ` is available, splitting the aggregate `⟨W,M(y)⟩≥0` into rank-one inequalities can tighten an LP outer approximation. The [conic-certificate paper, §§4 and A.3](../raw/coey-lubin-vielma-conic-oa.md) describes disaggregation; in its mixed-cone Pajarito certificate-only study, the solver-driven method converged on 76 vs 51 instances with/without disaggregation, confounded with an SOC extended formulation (Table 3). This is *not* an isolated MISDP/DSDP result. Its companion observes SCIP-SDP already offers separation-based OA and SDP-based B&B.
+
+**Implementation, medium/high complexity:** audit `cons_sdp.c` separator, cut pool, and `relax_sdp.c` dual-cut generation before modifying anything. Reuse matrix/eigenvector operations; cache selected informative PSD rays from solved SDPs, separate LP points where needed, deduplicate parallel rows and gate on normalized violation, density, round count, and total separation time. Try existing sparsification parameters separately before implementing a new scheme. A different useful lever is 2×2 PSD submatrix/SOC outer relaxation; the conic paper Appendix C explains it is necessary but not sufficient for full PSD. Seed already has `ADDSOCRELAX`; verify exact scope and cost before enabling.
+
+**Limitations / correctness:** Cone-valid cuts alone cannot tighten the exact continuous SDP relaxation; their benefit is in LP relaxations, propagation, CMIR/integer consequences, or avoiding some SDP solves. A PSD ray is global only when built from original globally valid affine matrix data; substitutions using local bounds require local scope. The vectors need not be exact eigenvectors for validity, but FP coefficient error, dropped entries, or incorrect symmetric off-diagonal factors can invalidate a row; bound-aware outward weakening or rigorous error analysis is needed. Do not treat approximate dual matrices as PSD certificates without projection/verification, and do not turn solver unknown statuses into infeasibility or node cutoffs. Cut scaling improves tolerance handling in the cited algorithm only under its stated conditions; aggressive scaling can worsen conditioning.
+
+## Candidate 4 — SDP-aware branching using cheap scores, not blind strong branching
+
+**What / why:** Existing infobj is effective on some instances but has no objective signal for zero-cost integer variables. A candidate extension is to rank fractional variables by estimated slack sensitivity, e.g. `fractionality × |vᵀA_jv|`, normalized to account for matrix scale, where `v` is a near-minimum eigenvector of an active SDP slack block. This is an original heuristic proposal derived from the same Rayleigh-quotient structure as [conic cuts](../raw/coey-lubin-vielma-conic-oa.md), not a proven branching score. Alternatively blend reliable historical pseudo-costs with existing infobj/fractionality fallback; the seed diving heuristic already updates pseudocosts.
+
+**Implementation, medium complexity:** compute/cache a small number of active slack directions after successful SDP solves, evaluate sparse coefficient quadratic forms for candidate variables, compare no-new-SDP-solve ranking against baseline. Only consider relaxation-external integral candidates, respect SCIP branching priorities, and use `SCIPbranchVarVal` so both children partition the integer domain. Existing `coupledvars` code assumes transformed index minus nvars gives an array index (`branch_sdpinfobjective.c:266–268`); audit this assumption under transformed, aggregated, or dynamically added variables before experimenting with that option.
+
+**Limitations:** A large sensitivity can be harmless if continuous variables compensate, and degenerate eigenvectors, scaling, zero signal, and repeated eigenvalues make ranking noisy. Strong/reliability branching using full SDP probes can cost more than it saves; [Gally et al., §7.2](../raw/gally-pfetsch-ulbrich-misdp-framework.md) explicitly warn of the expense. Start with no additional solves, instrument child bound gain per second, and only then try capped probes. Unvalidated pseudo-costs are selection hints, never legitimate lower bounds or infeasibility proofs.
+
+## Correctness and validation checklist
+
+* Verify each stored incumbent against original CBF model, variable bounds/integrality, every linear constraint and every PSD block using independent residual/minimum-eigenvalue checks; rank-one requirements require additional checks. Scale-aware floating-point tests are numerical evidence, not formal certificates.
+* Test finite lower bounds independently using feasible conic dual certificates including linear/bound multipliers and residual corrections. An approximate DSDP objective or penalty-mode solution is not automatically a mathematically valid lower bound. For minimization, only valid lower bounds may prune; infeasible/unknown/numerical-error statuses are distinct.
+* Strong duality/attainment cannot be assumed just because root solved. [Gally et al.](../raw/gally-pfetsch-ulbrich-misdp-framework.md) establish inheritance under stated compactness/duality hypotheses and show strict feasibility can fail after branching; [Coey et al.](../raw/coey-lubin-vielma-conic-oa.md) assume well-posed conic subproblems for their finite-convergence claim. Singular slacks and weak infeasibility deserve dedicated tests.
+* Explicit small tests: two-by-two blocks with known PSD/indefinite slacks; multiple blocks with conflicting monotone directions; nonzero off-diagonal sparse entries; zero-objective integer variables; continuous repair; infeasible/singular fixed-integer subproblems; local versus global cuts. Compare pruning and bounds to enumeration on small models.
+
+## Ranked next steps and open questions
+
+1. **Least engineering:** benchmark root-only existing inner-LP / rare diving and `ADDSOCRELAX` or sparse-cut toggles independently; determine actual grader overrides and count successful calls before interpreting negatives. This is activation/measurement, not a novel algorithm.
+2. **Highest expected primal impact, unverified:** SDP-centered neighborhood repair with adaptive strict time budget and full checks; follow with monotone-aware rounding, which is easier but only helps sign-structured coefficients.
+3. **Highest structural dual opportunity, unverified:** selective multi-ray or 2×2 OA to reduce DSDP solves, but only where current separator and relaxator are not already producing equivalent rows. Track LP progress, SDP calls, and per-instance primal/dual bounds.
+4. **Branching:** cheap spectral score only on zero-objective or ambiguous candidates, versus existing infobj. Check whether LP pseudocost and SDP pseudocost are commensurate before reuse.
+
+Open: Which validation instances are root-bound, feasibility, or tree bottleneck? Are SDP relaxations actually invoked at each node under grader settings? Are objective coefficients of discrete variables mostly zero? Does DSDP expose usable primal PSD matrices/certificates in each status? The [symmetry follow-up abstract](../raw/hojny-pfetsch-misdp-symmetry-abstract.md) is a forward citation indicating symmetry handling is already integrated in SCIP-SDP; investigate activation separately rather than reimplementing it.

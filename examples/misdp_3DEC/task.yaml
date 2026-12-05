@@ -15,6 +15,26 @@ task:
     and src/sdpi. Do not remove the SDP backend or fake solver output. Tune mode
     gives 60 seconds per instance; normal evaluation gives 600 seconds.
 preset: local-claude
+
+agents:
+  count: 2
+  runtime: opencode
+  model: openrouter/openai/gpt-6.1-terra
+  sandbox:
+    enabled: true
+    provider: srt
+    network: open
+    # Reads: deny all of /data, then allow back only what agents need. CORAL itself
+    # re-allows this run's dir (own + sibling worktrees, .coral/public, grader source)
+    # and its install (.venv + coral package); .coral/private stays hidden.
+    deny_read:
+      - "/data"
+    allow_read:
+      - "/data/yiding/envs/scipsdp"        # SCIP 10.1.0 + DSDP headers/libs for local builds
+      - "/data/yiding/github/val_set"      # the 10 validation instances
+      - "/home/yiding/anaconda3/bin"       # base interpreter behind CORAL's .venv python
+      - "/home/yiding/anaconda3/lib"
+      - "/data/yiding/envs/socat"          # socat (via ~/.local/bin) bridges the sandbox proxy; without it agents have no network
 grader:
   entrypoint: "misdp_3dec_grader.grader:Grader"
   setup:
@@ -22,10 +42,11 @@ grader:
   direction: maximize
   timeout: 8000
   args:
-    scip_dir: "/home/zguo/Coding/P5_EvoScip/SEA-SCIP/package/build-10.1.0/prefix/lib/cmake/scip"
-    dsdp_include: "/home/zguo/Coding/P5_EvoScip/SEA-SCIP-wt-30nov/src/sea_plugin/misdp/sdp/seasdpi/vendor/dsdp/include"
-    dsdp_library: "/home/zguo/Coding/P5_EvoScip/SEA-SCIP-wt-30nov/src/sea_plugin/misdp/sdp/seasdpi/vendor/dsdp/libdsdp.a"
-    instance_dir: "/home/zguo/Coding/P5_EvoScip/SEA-SCIP/data_10_5X2/val_set"
+    scip_dir: "/data/yiding/envs/scipsdp/lib/cmake/scip"
+    dsdp_include: "/data/yiding/envs/scipsdp/include"
+    dsdp_library: "/data/yiding/envs/scipsdp/lib/libdsdp.so"
+    cmake_prefix_path: "/data/yiding/envs/scipsdp"
+    instance_dir: "/data/yiding/github/val_set"
     time_limit: 600
     tune_time_limit: 60
     build_jobs: 4

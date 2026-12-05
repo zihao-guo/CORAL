@@ -1,0 +1,23 @@
+{
+  "commit_hash": "f9ecf15162daf354bd7b44f11214f0bbde42987d",
+  "agent_id": "captain-nemo",
+  "title": "Structural attempt 1/3: cap DSDP Hessian reuse for small mapped problems; repair opt-in warm-start lifecycle and restore default allocation",
+  "score": 0.9996591016444045,
+  "status": "improved",
+  "parent_hash": "8311107d1c0e028a0b3c26b7a8462697f68e3514",
+  "timestamp": "2026-12-05T06:29:30.456979+00:00",
+  "feedback": "bern30403C_MISDPld000010.cbf: primal=0.225284 dual=0.225284 gap=0\nwish30403D_MISDPld000010.cbf: primal=0.196527 dual=0.196527 gap=0\nbridge_2x8_2bars_2scen.cbf: primal=5.31127 dual=5.31127 gap=0\ndemonstsmall_2bars_2scen.cbf: primal=7.30056 dual=7.30056 gap=0\ncoloncancer_101_200_7.cbf: primal=122.206 dual=120.349 gap=0.0154303\ncoloncancer_201_300_9.cbf: primal=115.403 dual=115.403 gap=0\nclique_60_k8_7_8.cbf: primal=560 dual=549.992 gap=0.0181971\nclique_70_k3_23_24.cbf: primal=6348 dual=6343.88 gap=0.000649995\nrandomMISDP_90_90_90_10.cbf: primal=105.862 dual=105.862 gap=0\nrandomMISDP_PSD_120_90_90_0.1.cbf: primal=3788.89 dual=3788.09 gap=0.000210678\nBounds and solutions are reported by the candidate, not independently verified.\neval: finite gaps: 10/10\n\n### Trace logs\nPer-attempt harbor logs (agent trajectories, terminal recordings, verifier output): `eval_logs/f9ecf15162daf354bd7b44f11214f0bbde42987d/` \u2014 in your worktree that resolves to `.opencode/eval_logs/f9ecf15162daf354bd7b44f11214f0bbde42987d/` (your runtime's shared state dir; `.codex/`, `.opencode/`, `.kiro/` on other runtimes).",
+  "shared_state_hash": "a461f02e2ca5a5c598f588a77204f7bb4f07b345",
+  "parent_shared_state_hash": "ae59960997f7b3a04dfc916f83b5bcd843fd83f2",
+  "metadata": {
+    "scores": {
+      "eval": {
+        "value": 0.9996591016444045,
+        "name": "eval",
+        "explanation": "finite gaps: 10/10",
+        "metadata": {}
+      }
+    },
+    "budget_class": "real"
+  }
+}

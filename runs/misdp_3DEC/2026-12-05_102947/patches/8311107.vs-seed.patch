@@ -1,0 +1,639 @@
+diff --git a/check/__pycache__/test_dsdp_objlimit.cpython-313.pyc b/check/__pycache__/test_dsdp_objlimit.cpython-313.pyc
+new file mode 100644
+index 0000000..3cbb682
+Binary files /dev/null and b/check/__pycache__/test_dsdp_objlimit.cpython-313.pyc differ
+diff --git a/check/test_dsdp_objlimit.py b/check/test_dsdp_objlimit.py
+new file mode 100644
+index 0000000..c11c644
+--- /dev/null
++++ b/check/test_dsdp_objlimit.py
+@@ -0,0 +1,125 @@
++#!/usr/bin/env python3
++"""Regression checks for finite DSDP objective cutoffs.
++
++Usage: python3 check/test_dsdp_objlimit.py /path/to/scipsdp
++"""
++
++import os
++import itertools
++from pathlib import Path
++import re
++import subprocess
++import sys
++import tempfile
++
++
++def instance(n, capacity, maximize=False):
++    lines = ['VER', '1', 'OBJSENSE', 'MAX' if maximize else 'MIN', 'VAR', f'{n} 1', f'L+ {n}',
++             'INT', str(n), *map(str, range(n)), 'CON', f'{n} 1', f'L+ {n}',
++             'PSDCON', '1', '2', 'OBJACOORD', str(n)]
++    lines += [f'{i} {1 if maximize else -1}' for i in range(n)]
++    lines += ['ACOORD', str(n)] + [f'{i} {i} -1' for i in range(n)]
++    lines += ['BCOORD', str(n)] + [f'{i} 1' for i in range(n)]
++    lines += ['HCOORD', str(n)] + [f'0 {i} 0 0 -1' for i in range(n)]
++    lines += ['DCOORD', '2', f'0 0 0 {capacity}', '0 1 1 1']
++    return '\n'.join(lines) + '\n'
++
++
++def weighted_instance(weights, costs, capacity, maximize):
++    """Binary knapsack plus a 2x2 PSD block with a nonzero off-diagonal."""
++    n = len(weights)
++    lines = ['VER', '1', 'OBJSENSE', 'MAX' if maximize else 'MIN',
++             'VAR', f'{n} 1', f'L+ {n}', 'INT', str(n), *map(str, range(n)),
++             'CON', f'{n+1} 1', f'L+ {n+1}', 'PSDCON', '1', '2',
++             'OBJACOORD', str(n)]
++    lines += [f'{i} {costs[i]}' for i in range(n)]
++    lines += ['ACOORD', str(n+2)] + [f'{i} {i} -1' for i in range(n)]
++    lines += [f'{n} 0 -1', f'{n} 1 -1']
++    lines += ['BCOORD', str(n+1)] + [f'{i} 1' for i in range(n+1)]
++    lines += ['HCOORD', str(n+1)] + [f'0 {i} 0 0 {-weights[i]}' for i in range(n)]
++    lines += ['0 0 1 0 0.5', 'DCOORD', '2', f'0 0 0 {capacity}', '0 1 1 1']
++    return '\n'.join(lines) + '\n'
++
++
++def solve(binary, path, seed, objlimit, nodes):
++    commands = [f'read {path}']
++    if seed is not None:
++        commands.append(f'read {seed}')
++    commands += [f"set relaxing SDP advanced objlimit {'TRUE' if objlimit else 'FALSE'}",
++                 'set heuristics emphasis off', 'set heuristics trivial freq 1',
++                 'set misc usesymmetry 0', f'set limits nodes {nodes}',
++                 'set limits time 15', 'optimize', 'quit']
++    args = [binary]
++    for command in commands:
++        args.extend(['-c', command])
++    env = dict(os.environ, OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1',
++               ASAN_OPTIONS='detect_leaks=0')
++    result = subprocess.run(args, text=True, capture_output=True, env=env, timeout=30)
++    assert result.returncode == 0, result.stdout + '\n' + result.stderr
++    assert 'error reading file' not in result.stdout, result.stdout
++    assert 'ERROR:' not in result.stderr, result.stderr
++    return result.stdout
++
++
++def bound(output, label):
++    match = re.search(rf'^{label}\s*:\s*([-+0-9.eE]+)', output, re.MULTILINE)
++    assert match, output
++    return float(match.group(1))
++
++
++def main():
++    if len(sys.argv) != 2:
++        raise SystemExit(__doc__)
++    binary = str(Path(sys.argv[1]).resolve())
++    with tempfile.TemporaryDirectory() as directory:
++        directory = Path(directory)
++        model = directory / 'model.cbf'
++        model.write_text(instance(50, 12.5))
++        seed = directory / 'seed.sol'
++        seed.write_text('solution status: unknown\nobjective value: -1\nx_0 1\n')
++        # These hit finite zero and nonzero cutoffs after presolve removes all LP rows.
++        for starting in (None, seed):
++            out = solve(binary, model, starting, True, 1)
++            assert 'node limit reached' in out, out
++            assert abs(bound(out, 'Dual Bound') + 12.5) < 1e-3, out
++        # Enumerably solvable case: at most three of eight binary variables can be one.
++        # The search branches and locally fixes variables, testing cutoff RHS offsets.
++        model.write_text(instance(8, 3.5))
++        for enabled in (False, True):
++            out = solve(binary, model, seed, enabled, 10000)
++            assert 'optimal solution found' in out, out
++            assert abs(bound(out, 'Primal Bound') + 3.0) < 1e-6, out
++            assert abs(bound(out, 'Dual Bound') + 3.0) < 1e-6, out
++        model.write_text(instance(8, 3.5, maximize=True))
++        seed.write_text('solution status: unknown\nobjective value: 1\nx_0 1\n')
++        for enabled in (False, True):
++            out = solve(binary, model, seed, enabled, 10000)
++            assert 'optimal solution found' in out, out
++            assert abs(bound(out, 'Primal Bound') - 3.0) < 1e-6, out
++            assert abs(bound(out, 'Dual Bound') - 3.0) < 1e-6, out
++
++        cases = [
++            ([1, 2, 3, 4, 5, 2], [-4, -2, -3, -1, -5, 3], 7.5),
++            ([2, 1, 4, 3, 2, 5], [2, -4, 3, -1, -2, 4], 6.5),
++        ]
++        seed.write_text('solution status: unknown\nobjective value: 0\n')
++        for weights, costs, capacity in cases:
++            for maximize in (False, True):
++                model.write_text(weighted_instance(weights, costs, capacity, maximize))
++                values = [sum(c * x for c, x in zip(costs, bits))
++                          for bits in itertools.product((0, 1), repeat=len(weights))
++                          if bits[0] + bits[1] <= 1
++                          and sum(w * x for w, x in zip(weights, bits)) + 0.25 * bits[0] <= capacity]
++                optimum = max(values) if maximize else min(values)
++                for enabled in (False, True):
++                    out = solve(binary, model, seed, enabled, 10000)
++                    assert 'optimal solution found' in out, out
++                    # SDP relaxation solutions may be integral only to the
++                    # configured SCIP feasibility tolerance (1e-5).
++                    assert abs(bound(out, 'Primal Bound') - optimum) < 1e-4, out
++                    assert abs(bound(out, 'Dual Bound') - optimum) < 1e-4, out
++    print('DSDP finite objective limits handled without invalid bounds or crashes')
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/check/test_dsdp_objlimit_offset.c b/check/test_dsdp_objlimit_offset.c
+new file mode 100644
+index 0000000..d484a88
+--- /dev/null
++++ b/check/test_dsdp_objlimit_offset.c
+@@ -0,0 +1,177 @@
++/* Regression for objective cutoffs with locally fixed variables.
++ *
++ * Example build (replace paths as appropriate):
++ * gcc -I src -I $SCIP_PREFIX/include check/test_dsdp_objlimit_offset.c \
++ *   -L $BUILD/lib -L $SCIP_PREFIX/lib -lscipsdp -lscip -o test_dsdp_objlimit_offset
++ * Run with those library directories on LD_LIBRARY_PATH.
++ */
++#include <math.h>
++#include <stdio.h>
++
++#include "scip/scip.h"
++#include "sdpi/sdpiclock.h"
++#include "sdpi/sdpisolver.h"
++
++int main(void)
++{
++   SCIP* scip = NULL;
++   SCIP_SDPISOLVER* solver = NULL;
++   SDPI_CLOCK* clock = NULL;
++   SCIP_Real obj[3] = {-2.0, -1.0, -1.0};
++   SCIP_Real lb[3] = {1.0, 0.0, 0.0};
++   SCIP_Real ub[3] = {1.0, 1.0, 1.0};
++   SCIP_Real solution[3];
++   SCIP_Real value;
++   SCIP_Bool feasorig;
++   SCIP_Bool penaltybound;
++   int blocksizes[1] = {1};
++   int nblockvars[1] = {2};
++   int nconst[1] = {1};
++   int coord[1] = {0};
++   int changes[1] = {0};
++   int removed[1] = {0};
++   int blockchanges[1] = {0};
++   int indices[2] = {1, 2};
++   int nonzeros[2] = {1, 1};
++   int* constcoords[1] = {coord};
++   int* indchanges[1] = {changes};
++   int* blockindices[1] = {indices};
++   int* blocknonzeros[1] = {nonzeros};
++   int* varcoords[2] = {coord, coord};
++   int** blockcoords[1] = {varcoords};
++   SCIP_Real constval[1] = {-2.0};
++   SCIP_Real varval[1] = {1.0};
++   SCIP_Real* constvals[1] = {constval};
++   SCIP_Real* varvals[2] = {varval, varval};
++   SCIP_Real** blockvals[1] = {varvals};
++   SCIP_Real lplhs[1] = {0.2};
++   SCIP_Real lprhs[1] = {1e20};
++   SCIP_Real lpval[1] = {1.0};
++   int lpchanges[1] = {0};
++   int lpbeg[1] = {0};
++   int lpind[1] = {1};
++   int c0;
++   int c1;
++   int c2;
++   int side;
++   int success;
++
++   SCIP_CALL_ABORT( SCIPcreate(&scip) );
++   SCIP_CALL_ABORT( SCIPsdpiSolverCreate(&solver, NULL, SCIPblkmem(scip), SCIPbuffer(scip)) );
++   SCIP_CALL_ABORT( SCIPsdpiSolverSetRealpar(solver, SCIP_SDPPAR_OBJLIMIT, -3.5) );
++   SCIP_CALL_ABORT( SDPIclockCreate(&clock) );
++   SDPIclockStart(clock);
++
++   /* With x0 fixed at one, x1=x2=1 has objective -4 and satisfies the
++    * cutoff -3.5.  Omitting the fixed contribution makes the active-variable
++    * cutoff infeasible and incorrectly reports the whole relaxation infeasible. */
++   SCIP_CALL_ABORT( SCIPsdpiSolverLoadAndSolve(solver, 3, obj, lb, ub, 0, NULL, NULL,
++      0, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL,
++      NULL, NULL, NULL, 0, 0, NULL, NULL, NULL, 0, NULL, NULL, NULL,
++      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
++      SCIP_SDPSOLVERSETTING_UNSOLVED, 10.0, clock) );
++   SDPIclockStop(clock);
++
++   success = SCIPsdpiSolverWasSolved(solver) && SCIPsdpiSolverFeasibilityKnown(solver)
++      && SCIPsdpiSolverIsDualFeasible(solver) && ! SCIPsdpiSolverIsDualInfeasible(solver);
++   if ( success )
++   {
++      SCIP_CALL_ABORT( SCIPsdpiSolverGetDualSol(solver, &value, solution) );
++      success = fabs(value + 4.0) < 1e-4 && fabs(solution[0] - 1.0) < 1e-6
++         && solution[1] > 0.999 && solution[2] > 0.999;
++   }
++
++   /* Keep an ordinary sparse LP row while the cutoff adds more coefficients
++    * than the LP row itself; both need space in the same arrays. */
++   SDPIclockStart(clock);
++   SCIP_CALL_ABORT( SCIPsdpiSolverLoadAndSolve(solver, 3, obj, lb, ub, 0, NULL, NULL,
++      0, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL,
++      NULL, NULL, NULL, 0, 1, lpchanges, lplhs, lprhs, 1, lpbeg, lpind, lpval,
++      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
++      SCIP_SDPSOLVERSETTING_UNSOLVED, 10.0, clock) );
++   SDPIclockStop(clock);
++   success = success && SCIPsdpiSolverWasSolved(solver) && SCIPsdpiSolverFeasibilityKnown(solver)
++      && SCIPsdpiSolverIsDualFeasible(solver);
++   if ( SCIPsdpiSolverIsDualFeasible(solver) )
++   {
++      SCIP_CALL_ABORT( SCIPsdpiSolverGetDualSol(solver, &value, solution) );
++      success = success && fabs(value + 4.0) < 1e-4;
++   }
++
++   /* A positive fixed contribution has the opposite failure mode: the
++    * unadjusted cutoff admits a solution whose full objective exceeds it. */
++   obj[0] = 2.0;
++   obj[1] = obj[2] = 1.0;
++   lb[1] = lb[2] = 0.8;
++   SCIP_CALL_ABORT( SCIPsdpiSolverSetRealpar(solver, SCIP_SDPPAR_OBJLIMIT, 2.5) );
++   SDPIclockStart(clock);
++   SCIP_CALL_ABORT( SCIPsdpiSolverLoadAndSolve(solver, 3, obj, lb, ub, 0, NULL, NULL,
++      0, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL,
++      NULL, NULL, NULL, 0, 0, NULL, NULL, NULL, 0, NULL, NULL, NULL,
++      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
++      SCIP_SDPSOLVERSETTING_UNSOLVED, 10.0, clock) );
++   SDPIclockStop(clock);
++   success = success && SCIPsdpiSolverWasSolved(solver) && SCIPsdpiSolverFeasibilityKnown(solver)
++      && SCIPsdpiSolverIsDualInfeasible(solver);
++
++   /* Feasibility-only penalty solves must not inherit the original objective
++    * cutoff.  The original PSD system 2+x1+x2 >= 0 is strictly feasible,
++    * even though the cutoff 2+x1+x2 <= 2.5 is impossible at these bounds. */
++   SDPIclockStart(clock);
++   SCIP_CALL_ABORT( SCIPsdpiSolverLoadAndSolveWithPenalty(solver, 1.0, FALSE, FALSE,
++      3, obj, lb, ub, 1, blocksizes, nblockvars, 1, nconst, constcoords,
++      constcoords, constvals, 2, blocknonzeros, blockindices, blockcoords,
++      blockcoords, blockvals, indchanges, removed, blockchanges, 0,
++      0, NULL, NULL, NULL, 0, NULL, NULL, NULL,
++      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
++      SCIP_SDPSOLVERSETTING_UNSOLVED, 10.0, clock, &feasorig, &penaltybound) );
++   SDPIclockStop(clock);
++   success = success && SCIPsdpiSolverWasSolved(solver) && SCIPsdpiSolverFeasibilityKnown(solver)
++      && SCIPsdpiSolverIsDualFeasible(solver);
++
++   /* Exercise positive and negative fixed/active objective coefficients on
++    * both sides of the exact box-constrained optimum. */
++   lb[1] = lb[2] = 0.0;
++   for (c0 = -2; c0 <= 2; c0 += 4)
++   {
++      for (c1 = -1; c1 <= 1; c1 += 2)
++      {
++         for (c2 = -1; c2 <= 1; c2 += 2)
++         {
++            for (side = -1; side <= 1; side += 2)
++            {
++               SCIP_Real minimum = c0 + MIN(c1, 0) + MIN(c2, 0);
++               obj[0] = (SCIP_Real)c0;
++               obj[1] = (SCIP_Real)c1;
++               obj[2] = (SCIP_Real)c2;
++               SCIP_CALL_ABORT( SCIPsdpiSolverSetRealpar(solver, SCIP_SDPPAR_OBJLIMIT, minimum + 0.25 * side) );
++               SDPIclockStart(clock);
++               SCIP_CALL_ABORT( SCIPsdpiSolverLoadAndSolve(solver, 3, obj, lb, ub, 0, NULL, NULL,
++                  0, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL,
++                  NULL, NULL, NULL, 0, 0, NULL, NULL, NULL, 0, NULL, NULL, NULL,
++                  NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
++                  SCIP_SDPSOLVERSETTING_UNSOLVED, 10.0, clock) );
++               SDPIclockStop(clock);
++               if ( ! SCIPsdpiSolverWasSolved(solver) || ! SCIPsdpiSolverFeasibilityKnown(solver)
++                  || (side > 0 && ! SCIPsdpiSolverIsDualFeasible(solver))
++                  || (side < 0 && ! SCIPsdpiSolverIsDualInfeasible(solver)) )
++               {
++                  fprintf(stderr, "wrong cutoff status for objective (%d,%d,%d), side %d\n", c0, c1, c2, side);
++                  success = FALSE;
++               }
++            }
++         }
++      }
++   }
++
++   SDPIclockFree(&clock);
++   SCIP_CALL_ABORT( SCIPsdpiSolverFree(&solver) );
++   SCIP_CALL_ABORT( SCIPfree(&scip) );
++   if ( ! success )
++   {
++      fprintf(stderr, "fixed-variable objective-cutoff regression failed\n");
++      return 1;
++   }
++   puts("fixed-variable objective cutoff preserves feasibility");
++   return 0;
++}
+diff --git a/check/test_sdpfracdiving.py b/check/test_sdpfracdiving.py
+new file mode 100644
+index 0000000..d5dc457
+--- /dev/null
++++ b/check/test_sdpfracdiving.py
+@@ -0,0 +1,56 @@
++#!/usr/bin/env python3
++"""Check root diving and its time gate on the small CBF example.
++
++Usage: python3 check/test_sdpfracdiving.py /path/to/scipsdp
++"""
++
++import os
++from pathlib import Path
++import re
++import subprocess
++import sys
++
++
++def solve(binary, instance, maxtime):
++    commands = [
++        f"read {instance}",
++        "set heuristics emphasis off",
++        "set heuristics sdpfracdiving freq 0",
++        f"set heuristics sdpfracdiving maxdivetime {maxtime}",
++        "set limits nodes 1",
++        "optimize",
++        "display solution",
++        "quit",
++    ]
++    args = [binary]
++    for command in commands:
++        args.extend(["-c", command])
++    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
++    return subprocess.run(args, text=True, capture_output=True, env=env,
++                          timeout=30, check=True).stdout
++
++
++def main():
++    if len(sys.argv) != 2:
++        raise SystemExit(__doc__)
++    binary = str(Path(sys.argv[1]).resolve())
++    instance = Path(__file__).resolve().parent.parent / "instances/example_small_cbf.cbf"
++    assert "no solution available" in solve(binary, instance, 0)
++    output = solve(binary, instance, 5)
++    assert "sdpfracd" in output, output
++    vals = []
++    for i in range(3):
++        match = re.search(rf"^x_{i}\s+([-+0-9.eE]+)", output, re.MULTILINE)
++        vals.append(float(match.group(1)) if match else 0.0)
++    x, y, z = vals
++    # Independent original-model checks, including both 2x2 PSD matrices.
++    assert all(v == round(v) and -10 <= v <= 10 for v in vals), vals
++    assert 1 <= x + y + z <= 8
++    assert x >= 0 and z >= 0 and x * z - y * y >= 0
++    assert z >= 0 and z * 2.1 - x * x >= 0
++    assert x - 2 * y - z == -8
++    print("root diving produced an independently checked integral feasible solution")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/src/scipsdp/heur_sdpfracdiving.c b/src/scipsdp/heur_sdpfracdiving.c
+index 45a1664..6361b72 100644
+--- a/src/scipsdp/heur_sdpfracdiving.c
++++ b/src/scipsdp/heur_sdpfracdiving.c
+@@ -70,6 +70,7 @@
+ #define DEFAULT_MAXDIVEAVGQUOTNOSOL 0.0 /**< maximal AVGQUOT when no solution was found yet (0.0: no limit) */
+ #define DEFAULT_BACKTRACK          TRUE /**< use one level of backtracking if infeasibility is encountered? */
+ #define DEFAULT_RUNFORLP          FALSE /**< Should the diving heuristic be applied if we are solving LPs? */
++#define DEFAULT_MAXDIVETIME         5.0 /**< maximum time spent diving, checked between relaxation solves */
+ 
+ 
+ /* locally defined heuristic data */
+@@ -78,6 +79,7 @@ struct SCIP_HeurData
+    SCIP_SOL*             sol;                /**< working solution */
+    SCIP_Real             minreldepth;        /**< minimal relative depth to start diving */
+    SCIP_Real             maxreldepth;        /**< maximal relative depth to start diving */
++   SCIP_Real             maxdivetime;        /**< maximum time spent diving */
+    SCIP_Real             maxdiveubquot;      /**< maximal quotient (curlowerbound - lowerbound)/(cutoffbound - lowerbound)
+                                               *   where diving is performed (0.0: no limit) */
+    SCIP_Real             maxdiveavgquot;     /**< maximal quotient (curlowerbound - lowerbound)/(avglowerbound - lowerbound)
+@@ -202,6 +204,7 @@ SCIP_DECL_HEUREXEC(heurExecSdpFracdiving)
+    SCIP_Real bestobjgain;
+    SCIP_Real frac;
+    SCIP_Real bestfrac;
++   SCIP_Real starttime;
+    SCIP_SOL* relaxsol = NULL;
+    int freq = -1;
+    int nvars;
+@@ -266,12 +269,6 @@ SCIP_DECL_HEUREXEC(heurExecSdpFracdiving)
+    if ( SCIPconshdlrGetNConss(conshdlrsdp) <= 0 )
+       return SCIP_OKAY;
+ 
+-   /* decide with solution to use */
+-   if ( usesdp )
+-   {
+-      SCIP_CALL( SCIPcreateRelaxSol(scip, &relaxsol, heur) );
+-   }
+-
+    /* only try to dive, if we are in the correct part of the tree, given by minreldepth and maxreldepth */
+    depth = SCIPgetDepth(scip);
+    maxdepth = SCIPgetMaxDepth(scip);
+@@ -279,6 +276,15 @@ SCIP_DECL_HEUREXEC(heurExecSdpFracdiving)
+    if ( depth < heurdata->minreldepth * maxdepth || depth > heurdata->maxreldepth * maxdepth )
+       return SCIP_OKAY;
+ 
++   if ( heurdata->maxdivetime <= 0.0 )
++      return SCIP_OKAY;
++
++   /* decide which solution to use */
++   if ( usesdp )
++   {
++      SCIP_CALL( SCIPcreateRelaxSol(scip, &relaxsol, heur) );
++   }
++
+    /* get fractional variables that should be integral */
+    vars = SCIPgetVars(scip);
+    nvars = SCIPgetNVars(scip);
+@@ -376,6 +382,7 @@ SCIP_DECL_HEUREXEC(heurExecSdpFracdiving)
+    bestcandmayroundup = FALSE;
+    startnsdpcands = nsdpcands;
+    roundup = FALSE;
++   starttime = SCIPgetSolvingTime(scip);
+ 
+    if ( ! usesdp )
+    {
+@@ -388,7 +395,8 @@ SCIP_DECL_HEUREXEC(heurExecSdpFracdiving)
+       && ( divedepth < 10
+          || nsdpcands <= startnsdpcands - divedepth/2
+          || (divedepth < maxdivedepth && objval < searchbound))
+-      && ! SCIPisStopped(scip) )
++       && ! SCIPisStopped(scip)
++       && SCIPgetSolvingTime(scip) - starttime < heurdata->maxdivetime )
+    {
+       SCIP_CALL( SCIPnewProbingNode(scip) );
+       divedepth++;
+@@ -666,10 +674,20 @@ SCIP_DECL_HEUREXEC(heurExecSdpFracdiving)
+ 
+       /* create solution from diving SDP */
+       SCIP_CALL( SCIPlinkRelaxSol(scip, heurdata->sol) );
++      /* Relaxation values may only be integral within tolerance. Round them
++       * exactly, then recheck all constraints on the modified solution. */
++      for (v = 0; v < nvars; ++v)
++      {
++         if ( SCIPvarIsIntegral(vars[v]) )
++         {
++            SCIP_Real val = SCIPgetSolVal(scip, heurdata->sol, vars[v]);
++            SCIP_CALL( SCIPsetSolVal(scip, heurdata->sol, vars[v], SCIPfeasRound(scip, val)) );
++         }
++      }
+       SCIPdebugMsg(scip, "SDP fracdiving found primal solution: obj=%g\n", SCIPgetSolOrigObj(scip, heurdata->sol));
+ 
+       /* try to add solution to SCIP */
+-      SCIP_CALL( SCIPtrySol(scip, heurdata->sol, FALSE, FALSE, FALSE, FALSE, FALSE, &success) );
++      SCIP_CALL( SCIPtrySol(scip, heurdata->sol, FALSE, FALSE, TRUE, TRUE, TRUE, &success) );
+ 
+       /* check, if solution was feasible and good enough */
+       if ( success )
+@@ -743,6 +761,11 @@ SCIP_RETCODE SCIPincludeHeurSdpFracdiving(
+          "maximal relative depth to start diving",
+          &heurdata->maxreldepth, TRUE, DEFAULT_MAXRELDEPTH, 0.0, 1.0, NULL, NULL) );
+ 
++   SCIP_CALL( SCIPaddRealParam(scip,
++         "heuristics/" HEUR_NAME "/maxdivetime",
++         "maximum diving time in seconds, checked between relaxation solves",
++         &heurdata->maxdivetime, FALSE, DEFAULT_MAXDIVETIME, 0.0, SCIP_REAL_MAX, NULL, NULL) );
++
+    SCIP_CALL( SCIPaddRealParam(scip,
+          "heuristics/" HEUR_NAME "/maxdiveubquot",
+          "maximal quotient (curlowerbound - lowerbound)/(cutoffbound - lowerbound) where diving is performed (0.0: no limit)",
+@@ -775,4 +798,3 @@ SCIP_RETCODE SCIPincludeHeurSdpFracdiving(
+ 
+    return SCIP_OKAY;
+ }
+-
+diff --git a/src/scipsdp/heur_sdpinnerlp.c b/src/scipsdp/heur_sdpinnerlp.c
+index 5561ff6..f5a5d61 100644
+--- a/src/scipsdp/heur_sdpinnerlp.c
++++ b/src/scipsdp/heur_sdpinnerlp.c
+@@ -47,7 +47,7 @@
+  * feasible solution for the original problem. However, often the problem is infeasible or only provides a weak
+  * solution.
+  *
+- * We currently do not use the column generation aspect of the paper mentioned above.
++ * This implementation does not use the column generation aspect of the paper mentioned above.
+  */
+ 
+ /*---+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9----+----0----+----1----+----2*/
+diff --git a/src/sdpi/sdpisolver_dsdp.c b/src/sdpi/sdpisolver_dsdp.c
+index 29067f8..1d21cf2 100644
+--- a/src/sdpi/sdpisolver_dsdp.c
++++ b/src/sdpi/sdpisolver_dsdp.c
+@@ -191,6 +191,7 @@ struct SCIP_SDPiSolver
+    SCIP_Real             sdpsolverfeastol;   /**< feasibility tolerance given to the SDP-solver */
+    SCIP_Real             penaltyparam;       /**< the penalty parameter Gamma used for the penalty formulation if the SDP-solver didn't converge */
+    SCIP_Real             objlimit;           /**< objective limit for SDP-solver */
++   SCIP_Bool             objlimitrow;        /**< did the last solve add an LP cutoff row? */
+    SCIP_Bool             sdpinfo;            /**< Should the SDP-solver output information to the screen? */
+    int                   nthreads;           /**< number of threads the SDP solver should use (-1 = number of cores) */
+    SCIP_Bool             penalty;            /**< Did the last solve use a penalty formulation? */
+@@ -561,6 +562,7 @@ SCIP_RETCODE SCIPsdpiSolverCreate(
+    (*sdpisolver)->sdpsolverfeastol = 1e-6;
+    (*sdpisolver)->penaltyparam = 1e5;
+    (*sdpisolver)->objlimit = SCIPsdpiSolverInfinity(*sdpisolver);
++   (*sdpisolver)->objlimitrow = FALSE;
+    (*sdpisolver)->sdpinfo = FALSE;
+    (*sdpisolver)->nthreads = -1;
+    (*sdpisolver)->usedsetting = SCIP_SDPSOLVERSETTING_UNSOLVED;
+@@ -836,6 +838,8 @@ SCIP_RETCODE SCIPsdpiSolverLoadAndSolveWithPenalty(
+    SCIP_Real gaptol;
+    SCIP_Real solvertimelimit;
+    SCIP_Real oldsdpitime;
++   SCIP_Real objbound;
++   SCIP_Bool useobjlimit;
+    Timings timings;
+ 
+ #ifdef SCIP_DEBUG
+@@ -955,6 +959,17 @@ SCIP_RETCODE SCIPsdpiSolverLoadAndSolveWithPenalty(
+       SCIPdebugMessage("Variable %d is the slack variable for the explicit penalty formulation.\n", sdpisolver->nactivevars + 1);
+    }
+ 
++   /* Feasibility-only penalty solves are also used to check Slater's
++    * condition for the original problem, so they must not inherit a cutoff. */
++   useobjlimit = withobj && ! SCIPsdpiSolverIsInfinity(sdpisolver, sdpisolver->objlimit);
++   sdpisolver->objlimitrow = useobjlimit;
++
++   /* The objective cutoff is expressed in the original variable space.  DSDP
++    * only receives active variables, so move fixed contributions to its RHS. */
++   objbound = sdpisolver->objlimit;
++   if ( useobjlimit )
++      objbound -= sdpisolver->fixedvarsobjcontr;
++
+    /* if we want to solve without objective, we reset fixedvarsobjcontr */
+    if ( ! withobj )
+       sdpisolver->fixedvarsobjcontr = 0.0;
+@@ -997,7 +1012,7 @@ SCIP_RETCODE SCIPsdpiSolverLoadAndSolveWithPenalty(
+       sdpisolver->penaltyworbound = FALSE;
+    }
+    DSDP_CALLM( DSDPCreateSDPCone(sdpisolver->dsdp, nsdpblocks - nremovedblocks, &(sdpisolver->sdpcone)) );
+-   if ( nlpcons > 0 )
++   if ( nlpcons > 0 || useobjlimit )
+    {
+       DSDP_CALLM( DSDPCreateLPCone(sdpisolver->dsdp, &(sdpisolver->lpcone)) );
+    }
+@@ -1203,16 +1218,16 @@ SCIP_RETCODE SCIPsdpiSolverLoadAndSolveWithPenalty(
+ #endif
+ 
+    /* start inserting the LP constraints */
+-   if ( nlpcons > 0 || lpnnonz > 0 || ! SCIPsdpiSolverIsInfinity(sdpisolver, sdpisolver->objlimit) )
++   if ( nlpcons > 0 || lpnnonz > 0 || useobjlimit )
+    {
+       int pos;
+       int lhsrhscnt = 0;
+       int colidx;
+       int nlpineqs = 0;
+ 
+-      assert( lpbeg != NULL );
+-      assert( lpind != NULL );
+-      assert( lpval != NULL );
++      assert( nlpcons == 0 || lpbeg != NULL );
++      assert( nlpcons == 0 || lpind != NULL );
++      assert( nlpcons == 0 || lpval != NULL );
+ 
+       /* compute the number of inequalities and nonzeros (consider splitting of ranged rows) */
+       for (i = 0; i < nlpcons; i++)
+@@ -1243,7 +1258,7 @@ SCIP_RETCODE SCIPsdpiSolverLoadAndSolveWithPenalty(
+       assert( maxlpnnonz <= 2 * lpnnonz + 2 * nlpcons );
+ 
+       /* determine upper bound on number of nonnzeros */
+-      if ( SCIPsdpiSolverIsInfinity(sdpisolver, sdpisolver->objlimit) )
++      if ( useobjlimit )
+          maxlpnnonz += sdpisolver->nactivevars + 1;   /* + 1 for objective limit value */
+ 
+       if ( penaltyparam > sdpisolver->epsilon && (! rbound) )
+@@ -1316,7 +1331,7 @@ SCIP_RETCODE SCIPsdpiSolverLoadAndSolveWithPenalty(
+       assert( dsdpnlpnonz <= maxlpnnonz );
+ 
+       /* possibly add row for objective cutoff */
+-      if ( ! SCIPsdpiSolverIsInfinity(sdpisolver, sdpisolver->objlimit) )
++      if ( useobjlimit )
+       {
+          for (j = 0; j < nvars; ++j)
+          {
+@@ -1395,13 +1410,13 @@ SCIP_RETCODE SCIPsdpiSolverLoadAndSolveWithPenalty(
+       assert( dsdpnlpnonz <= maxlpnnonz );
+ 
+       /* add the right-hand-side for the objective bound */
+-      if ( ! SCIPsdpiSolverIsInfinity(sdpisolver, sdpisolver->objlimit) )
++      if ( useobjlimit )
+       {
+-         if ( REALABS(sdpisolver->objlimit) > sdpisolver->epsilon )
++         if ( REALABS(objbound) > sdpisolver->epsilon )
+          {
+             sdpisolver->dsdplpcol[dsdpnlpnonz] = colidx;
+             sdpisolver->dsdplprow[dsdpnlpnonz] = nlpineqs;
+-            sdpisolver->dsdplpval[dsdpnlpnonz] = sdpisolver->objlimit; /* as we want <= upper bound, this is the correct type of inequality for DSDP */
++            sdpisolver->dsdplpval[dsdpnlpnonz] = objbound; /* as we want <= upper bound, this is the correct type of inequality for DSDP */
+             dsdpnlpnonz++;
+          }
+       }
+@@ -1435,7 +1450,7 @@ SCIP_RETCODE SCIPsdpiSolverLoadAndSolveWithPenalty(
+ 
+       /* add the arrays to dsdp (in this case we need no additional if for the penalty version without bounds, as we already added the extra var,
+        * so DSDP knows, that there is an additional entry in dsdplpbeg which then gives the higher number of nonzeros) */
+-      if ( SCIPsdpiSolverIsInfinity(sdpisolver, sdpisolver->objlimit) )
++      if ( ! useobjlimit )
+       {
+          DSDP_CALL( LPConeSetData2(sdpisolver->lpcone, nlpineqs, sdpisolver->dsdplpbeg, sdpisolver->dsdplprow, sdpisolver->dsdplpval) );
+       }
+@@ -2427,7 +2442,9 @@ SCIP_RETCODE SCIPsdpiSolverGetPrimalLPSides(
+ 
+       assert( ind <= nprimalvals );
+    }
+-   assert( ind == nprimalvals );
++   /* A finite objective cutoff is the last DSDP LP row.  It is not an
++    * original LP row and therefore has no entry in lhsvals/rhsvals. */
++   assert( ind + (sdpisolver->objlimitrow ? 1 : 0) == nprimalvals );
+ 
+    return SCIP_OKAY;
+ }

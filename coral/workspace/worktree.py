@@ -132,6 +132,26 @@ def setup_git_exclude(worktree_path: Path) -> None:
         ".opencode/",
         ".pi/",
         ".venv/",
+        # srt (Linux) leaves empty placeholders for its protected dotfiles in
+        # the worktree root; inside the sandbox they are /dev/null bind mounts,
+        # so `git add -A` aborts with "can only add regular files". No trailing
+        # slash: .idea/.vscode are placeholder files, not directories.
+        *(
+            f"/{name}"
+            for name in (
+                ".bash_profile",
+                ".bashrc",
+                ".gitconfig",
+                ".gitmodules",
+                ".idea",
+                ".mcp.json",
+                ".profile",
+                ".ripgreprc",
+                ".vscode",
+                ".zprofile",
+                ".zshrc",
+            )
+        ),
     }
 
     # Preserve existing entries

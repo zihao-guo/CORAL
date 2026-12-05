@@ -1,0 +1,23 @@
+{
+  "commit_hash": "71c05c20c44670562c8d8a90667a84e6054a624b",
+  "agent_id": "captain-ahab",
+  "title": "structural attempt 1/3: detect centered Gram blocks and generate fully checked balanced objective-improved integer candidates",
+  "score": 0.9997489380265053,
+  "status": "improved",
+  "parent_hash": "3410256c9337de3cd24b84946728e536a5fa8593",
+  "timestamp": "2026-12-05T03:48:10.544442+00:00",
+  "feedback": "bern30403C_MISDPld000010.cbf: primal=0.225283 dual=0.225283 gap=0\nwish30403D_MISDPld000010.cbf: primal=0.19653 dual=0.19653 gap=0\nbridge_2x8_2bars_2scen.cbf: primal=5.31127 dual=5.31127 gap=0\ndemonstsmall_2bars_2scen.cbf: primal=7.30056 dual=7.30056 gap=0\ncoloncancer_101_200_7.cbf: primal=122.206 dual=120.258 gap=0.0161959\ncoloncancer_201_300_9.cbf: primal=115.403 dual=115.204 gap=0.00172888\nclique_60_k8_7_8.cbf: primal=560 dual=556.002 gap=0.00719096\nclique_70_k3_23_24.cbf: primal=6348 dual=6348 gap=0\nrandomMISDP_90_90_90_10.cbf: primal=105.862 dual=105.862 gap=0\nrandomMISDP_PSD_120_90_90_0.1.cbf: primal=3788.89 dual=3788.09 gap=0.000210678\nBounds and solutions are reported by the candidate, not independently verified.\neval: finite gaps: 10/10\n\n### Trace logs\nPer-attempt harbor logs (agent trajectories, terminal recordings, verifier output): `eval_logs/71c05c20c44670562c8d8a90667a84e6054a624b/` \u2014 in your worktree that resolves to `.opencode/eval_logs/71c05c20c44670562c8d8a90667a84e6054a624b/` (your runtime's shared state dir; `.codex/`, `.opencode/`, `.kiro/` on other runtimes).",
+  "shared_state_hash": "9b4f17bf8256718f463032ff66b66307c2798a5a",
+  "parent_shared_state_hash": "24aff6a874d5b45a2d84ad9a0385a2d0985cffbe",
+  "metadata": {
+    "scores": {
+      "eval": {
+        "value": 0.9997489380265053,
+        "name": "eval",
+        "explanation": "finite gaps: 10/10",
+        "metadata": {}
+      }
+    },
+    "budget_class": "real"
+  }
+}

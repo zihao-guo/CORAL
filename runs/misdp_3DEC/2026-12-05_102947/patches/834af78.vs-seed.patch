@@ -1,0 +1,3106 @@
+diff --git a/check/check_cbf_primal_exact.py b/check/check_cbf_primal_exact.py
+new file mode 100644
+index 0000000..d40e64a
+--- /dev/null
++++ b/check/check_cbf_primal_exact.py
+@@ -0,0 +1,149 @@
++#!/usr/bin/env python3
++"""Check a SCIP original-variable solution against a restricted CBF, exactly.
++
++Usage: python3 check/check_cbf_primal_exact.py model.cbf solution.sol
++
++Only scalar F/L+/L-/L= cones and affine PSD blocks are supported. Source and
++solution decimal literals are interpreted exactly. Omitted SCIP variables are
++zero. A successful result certifies feasibility and objective of the printed
++point, not a bound or optimality. Unsupported inputs fail closed.
++"""
++
++from fractions import Fraction
++from pathlib import Path
++import re
++import sys
++
++from prove_gram_partition import exact_integer, exact_number, read_cbf
++
++
++def parse_solution(path, n):
++    values = [Fraction(0)] * n
++    seen = set()
++    objective = None
++    for line in Path(path).read_text().splitlines():
++        line = line.strip()
++        if line.startswith("solution status:"):
++            continue
++        if line.startswith("objective value:"):
++            if objective is not None:
++                raise ValueError("duplicate solution objective")
++            objective = exact_number(line.split(":", 1)[1].strip())
++            continue
++        match = re.fullmatch(r"x_([0-9]+)\s+(\S+)(?:\s+\(obj:[^)]*\))?", line)
++        if match is None:
++            raise ValueError(f"unsupported solution line: {line}")
++        index = exact_integer(match[1])
++        if not 0 <= index < n or index in seen:
++            raise ValueError("duplicate or invalid solution variable")
++        seen.add(index)
++        values[index] = exact_number(match[2])
++    if objective is None:
++        raise ValueError("missing solution objective")
++    return values, objective
++
++
++def in_cone(value, cone):
++    if cone == "F":
++        return True
++    if cone == "L+":
++        return value >= 0
++    if cone == "L-":
++        return value <= 0
++    if cone == "L=":
++        return value == 0
++    raise ValueError(f"unsupported scalar cone {cone}")
++
++
++def exact_psd(matrix):
++    """Symmetric Schur elimination, including zero semidefinite pivots."""
++    n = len(matrix)
++    for k in range(n):
++        pivot = matrix[k][k]
++        if pivot < 0:
++            return False
++        if pivot == 0:
++            if any(matrix[k][j] != 0 for j in range(k + 1, n)):
++                return False
++            continue
++        for i in range(k + 1, n):
++            for j in range(i, n):
++                matrix[i][j] -= matrix[i][k] * matrix[j][k] / pivot
++                matrix[j][i] = matrix[i][j]
++    return True
++
++
++def check(model, solution):
++    data = read_cbf(model)
++    if data.get("VER") not in ("1", "2", "3") or data.get("OBJSENSE") not in ("MIN", "MAX"):
++        raise ValueError("unsupported or missing version/objective sense")
++    variables, cones = data["VAR"], data["CON"]
++    n = len(variables)
++    values, printed_objective = parse_solution(solution, n)
++    if any(not in_cone(value, cone) for value, cone in zip(values, variables)):
++        raise ValueError("variable cone violation")
++    integers = [exact_integer(entry[0]) for entry in data.get("INT", []) if len(entry) == 1]
++    if len(integers) != len(data.get("INT", [])) or len(integers) != len(set(integers)):
++        raise ValueError("invalid integer list")
++    if any(not 0 <= i < n or values[i].denominator != 1 for i in integers):
++        raise ValueError("integer violation or index out of range")
++
++    objective = exact_number(data.get("OBJBCOORD", "0"))
++    for index, coefficient in data.get("OBJACOORD", []):
++        index = exact_integer(index)
++        if not 0 <= index < n:
++            raise ValueError("invalid objective index")
++        objective += exact_number(coefficient) * values[index]
++    if objective != printed_objective:
++        raise ValueError(f"printed objective differs from exact objective {objective}")
++
++    rows = [Fraction(0) for _ in cones]
++    for row, column, coefficient in data.get("ACOORD", []):
++        row, column = exact_integer(row), exact_integer(column)
++        if not (0 <= row < len(rows) and 0 <= column < n):
++            raise ValueError("invalid scalar coordinate")
++        rows[row] += exact_number(coefficient) * values[column]
++    for row, constant in data.get("BCOORD", []):
++        row = exact_integer(row)
++        if not 0 <= row < len(rows):
++            raise ValueError("invalid scalar constant")
++        rows[row] += exact_number(constant)
++    for index, (value, cone) in enumerate(zip(rows, cones)):
++        if not in_cone(value, cone):
++            raise ValueError(f"scalar cone violation at row {index}: {value}")
++
++    dims = [exact_integer(entry[0]) for entry in data.get("PSDCON", []) if len(entry) == 1]
++    if len(dims) != len(data.get("PSDCON", [])) or any(not 1 <= d <= 128 for d in dims):
++        raise ValueError("invalid PSD block dimension or limit exceeded")
++    matrices = [[[Fraction(0) for _ in range(d)] for _ in range(d)] for d in dims]
++
++    def add(block, row, col, value):
++        block, row, col = exact_integer(block), exact_integer(row), exact_integer(col)
++        if not (0 <= block < len(dims) and 0 <= col <= row < dims[block]):
++            raise ValueError("invalid or upper-triangular PSD coordinate")
++        matrices[block][row][col] += value
++        if row != col:
++            matrices[block][col][row] += value
++
++    for block, row, col, constant in data.get("DCOORD", []):
++        add(block, row, col, exact_number(constant))
++    for block, var, row, col, coefficient in data.get("HCOORD", []):
++        var = exact_integer(var)
++        if not 0 <= var < n:
++            raise ValueError("invalid PSD variable index")
++        add(block, row, col, exact_number(coefficient) * values[var])
++    for block, matrix in enumerate(matrices):
++        if not exact_psd(matrix):
++            raise ValueError(f"PSD violation in block {block}")
++    return objective, len(rows), dims
++
++
++if __name__ == "__main__":
++    if len(sys.argv) != 3:
++        raise SystemExit(__doc__)
++    try:
++        obj, rows, blocks = check(sys.argv[1], sys.argv[2])
++    except (ValueError, KeyError, IndexError, StopIteration, ZeroDivisionError) as error:
++        print(f"No exact primal certificate: {error}", file=sys.stderr)
++        raise SystemExit(2)
++    print(f"EXACT PRIMAL FEASIBLE: objective={obj}, scalar rows={rows}, PSD blocks={blocks}")
+diff --git a/check/prove_distance_partition_bound.py b/check/prove_distance_partition_bound.py
+new file mode 100644
+index 0000000..a7acf0f
+--- /dev/null
++++ b/check/prove_distance_partition_bound.py
+@@ -0,0 +1,144 @@
++#!/usr/bin/env python3
++"""Prove a lower bound for a restricted distance-weighted binary Gram CBF.
++
++Usage: python3 check/prove_distance_partition_bound.py model.cbf
++
++The certificate uses exact decimal arithmetic. It proves only a lower bound;
++an independently checked feasible point of equal objective proves optimality.
++Unsupported structure or excessive enumeration fails closed.
++"""
++from fractions import Fraction
++import sys
++
++from prove_gram_partition import ceil_fraction, exact_integer, exact_number, read_cbf
++
++
++def prove(path):
++    data = read_cbf(path)
++    if data.get("VER") not in ("1", "2", "3") or data.get("OBJSENSE") != "MIN":
++        raise ValueError("requires a supported CBF version and minimization")
++    dims = [exact_integer(x[0]) for x in data["PSDCON"] if len(x) == 1]
++    if len(dims) != 1 or len(data["PSDCON"]) != 1 or not 3 <= dims[0] <= 256:
++        raise ValueError("requires one PSD block of dimension 3..256")
++    n = dims[0]
++    m = n * (n - 1) // 2
++    integer_entries = data["INT"]
++    if (len(data["VAR"]) != m or any(len(x) != 1 for x in integer_entries) or
++            sorted(exact_integer(x[0]) for x in integer_entries) != list(range(m))):
++        raise ValueError("requires exactly one integral variable per pair")
++    if any(cone != "L+" for cone in data["CON"]):
++        raise ValueError("requires scalar rows in L+ form")
++
++    pairs, coeffs = {}, {}
++    for block, var, row, col, value in data["HCOORD"]:
++        block, var, row, col = map(exact_integer, (block, var, row, col))
++        row, col = max(row, col), min(row, col)
++        if block != 0 or not (0 <= col < row < n and 0 <= var < m) or (row, col) in pairs or var in coeffs:
++            raise ValueError("pair coordinates are not one-to-one")
++        pairs[row, col], coeffs[var] = var, exact_number(value)
++    if len(pairs) != m or len(set(coeffs.values())) != 1:
++        raise ValueError("missing or nonuniform pair coefficients")
++    a = next(iter(coeffs.values()))
++
++    const = {}
++    for block, row, col, value in data["DCOORD"]:
++        block, row, col = map(exact_integer, (block, row, col))
++        row, col = max(row, col), min(row, col)
++        if block != 0 or not 0 <= col <= row < n or (row, col) in const:
++            raise ValueError("invalid or duplicate PSD constant")
++        const[row, col] = exact_number(value)
++    if len(const) != n * (n + 1) // 2:
++        raise ValueError("incomplete PSD constant matrix")
++    diag = {const[i, i] for i in range(n)}
++    off = {const[i, j] for i in range(n) for j in range(i)}
++    if len(diag) != 1 or len(off) != 1:
++        raise ValueError("nonuniform PSD constant matrix")
++    d, b = next(iter(diag)), next(iter(off))
++    triple = 6 * d - 8 * (a + b) + 2 * b
++    if triple >= 0:
++        raise ValueError("cannot prove transitivity from triple witness")
++
++    rows, constants = [dict() for _ in data["CON"]], [Fraction(0) for _ in data["CON"]]
++    for row, var, value in data["ACOORD"]:
++        row, var = exact_integer(row), exact_integer(var)
++        if not (0 <= row < len(rows) and 0 <= var < m):
++            raise ValueError("invalid scalar coefficient")
++        rows[row][var] = rows[row].get(var, Fraction(0)) + exact_number(value)
++    for row, value in data["BCOORD"]:
++        row = exact_integer(row)
++        if not 0 <= row < len(rows):
++            raise ValueError("invalid scalar constant")
++        constants[row] += exact_number(value)
++    rows = [{v: x for v, x in row.items() if x} for row in rows]
++    incident = [set() for _ in range(n)]
++    for (r, c), var in pairs.items():
++        incident[r].add(var)
++        incident[c].add(var)
++    support = {frozenset(s): i for i, s in enumerate(incident)}
++    lower, upper = [None] * m, [None] * m
++    degree_lo, degree_hi = [None] * n, [None] * n
++    for row, constant in zip(rows, constants):
++        if len(row) == 1:
++            var, coef = next(iter(row.items()))
++            value = -constant / coef
++            if coef > 0:
++                lower[var] = value if lower[var] is None else max(lower[var], value)
++            else:
++                upper[var] = value if upper[var] is None else min(upper[var], value)
++        vertex = support.get(frozenset(row))
++        if vertex is not None and len(set(row.values())) == 1:
++            coef = next(iter(row.values()))
++            value = -constant / coef
++            if coef > 0:
++                degree_lo[vertex] = value if degree_lo[vertex] is None else max(degree_lo[vertex], value)
++            else:
++                degree_hi[vertex] = value if degree_hi[vertex] is None else min(degree_hi[vertex], value)
++    if any(lo is None or hi is None or lo < 0 or hi > 1 for lo, hi in zip(lower, upper)):
++        raise ValueError("cannot prove every pair variable is binary")
++    if any(lo is None or hi is None for lo, hi in zip(degree_lo, degree_hi)):
++        raise ValueError("missing per-vertex degree bounds")
++    minsize = max(1, min(ceil_fraction(x) for x in degree_lo) + 1)
++    maxsize = min(n, max(x.numerator // x.denominator for x in degree_hi) + 1)
++    if minsize > maxsize:
++        raise ValueError("contradictory size bounds")
++
++    objective = [Fraction(0) for _ in range(m)]
++    for var, weight in data.get("OBJACOORD", []):
++        var = exact_integer(var)
++        if not 0 <= var < m:
++            raise ValueError("invalid objective coordinate")
++        objective[var] += exact_number(weight)
++    scales = {objective[var] / (r - c) for (r, c), var in pairs.items()}
++    if len(scales) != 1 or next(iter(scales)) <= 0:
++        raise ValueError("objective is not a positive multiple of pairwise index distance")
++    scale = next(iter(scales))
++    offset = exact_number(data.get("OBJBCOORD", "0"))
++    distributions, visits = [], 0
++
++    def enumerate_sizes(left, smallest, sizes):
++        nonlocal visits
++        visits += 1
++        if visits > 200000:
++            raise ValueError("group-size enumeration budget exceeded")
++        if left == 0:
++            distributions.append(tuple(sizes))
++            return
++        for size in range(smallest, min(maxsize, left) + 1):
++            enumerate_sizes(left - size, size, sizes + [size])
++
++    enumerate_sizes(n, minsize, [])
++    if not distributions:
++        raise ValueError("no possible size distribution")
++    bound = offset + scale * min(sum((s ** 3 - s) // 6 for s in sizes) for sizes in distributions)
++    return bound, minsize, maxsize, distributions, triple
++
++
++if __name__ == "__main__":
++    if len(sys.argv) != 2:
++        raise SystemExit(__doc__)
++    try:
++        bound, lo, hi, sizes, triple = prove(sys.argv[1])
++    except (ValueError, KeyError, IndexError, StopIteration, ZeroDivisionError) as error:
++        print(f"No exact lower-bound certificate: {error}", file=sys.stderr)
++        raise SystemExit(2)
++    print(f"EXACT LOWER BOUND: {bound}; group sizes {lo}..{hi}; distributions {sizes}; triple witness {triple}")
+diff --git a/check/prove_gram_partition.py b/check/prove_gram_partition.py
+new file mode 100644
+index 0000000..e18b349
+--- /dev/null
++++ b/check/prove_gram_partition.py
+@@ -0,0 +1,236 @@
++#!/usr/bin/env python3
++"""Exact infeasibility certificates for a restricted binary Gram CBF structure.
++
++Usage: python3 check/prove_gram_partition.py model.cbf
++
++The tool fails closed when it cannot prove the necessary input structure or
++when a possible group-size distribution lacks a negative quadratic witness.
++It does not modify SCIP models or infer anything from reported solver bounds.
++"""
++
++from fractions import Fraction
++from pathlib import Path
++import re
++import sys
++
++
++def read_cbf(path):
++    lines = iter(line.strip() for line in Path(path).read_text().splitlines()
++                 if line.strip() and not line.lstrip().startswith("#"))
++    sections = {}
++    scalar = {"VER", "OBJSENSE", "OBJBCOORD"}
++    counted = {"INT", "PSDCON", "OBJACOORD", "ACOORD", "BCOORD", "HCOORD", "DCOORD"}
++    for name in lines:
++        if name in sections:
++            raise ValueError(f"repeated section {name}")
++        if name in scalar:
++            sections[name] = next(lines)
++        elif name in ("VAR", "CON"):
++            count, groups = map(exact_integer, next(lines).split())
++            if count < 0 or groups < 0:
++                raise ValueError(f"negative {name} dimensions")
++            cones = []
++            for _ in range(groups):
++                kind, size = next(lines).split()
++                size = exact_integer(size)
++                if size <= 0:
++                    raise ValueError(f"nonpositive {name} cone size")
++                cones.extend([kind] * size)
++            if len(cones) != count:
++                raise ValueError(f"{name} cone size mismatch")
++            sections[name] = cones
++        elif name in counted:
++            count = exact_integer(next(lines))
++            if count < 0:
++                raise ValueError(f"negative section count for {name}")
++            sections[name] = [next(lines).split() for _ in range(count)]
++        else:
++            raise ValueError(f"unsupported section {name}")
++    # Different CBF readers may overwrite, merge, or reject duplicate entries.
++    # Refuse ambiguous models instead of certifying a different interpretation.
++    shapes = {"INT": 1, "PSDCON": 1, "OBJACOORD": 2, "ACOORD": 3,
++              "BCOORD": 2, "HCOORD": 5, "DCOORD": 4}
++    for name, width in shapes.items():
++        entries = sections.get(name, [])
++        if any(len(entry) != width for entry in entries):
++            raise ValueError(f"malformed {name} record")
++        if name == "PSDCON":
++            continue
++        seen = set()
++        for entry in entries:
++            if name in ("HCOORD", "DCOORD"):
++                indices = [exact_integer(x) for x in entry[:-1]]
++                indices[-2:] = sorted(indices[-2:])
++                key = tuple(indices)
++            elif name == "INT":
++                key = (exact_integer(entry[0]),)
++            else:
++                key = tuple(exact_integer(x) for x in entry[:-1])
++            if key in seen:
++                raise ValueError(f"duplicate {name} coordinate")
++            seen.add(key)
++    return sections
++
++
++def ceil_fraction(value):
++    return -((-value.numerator) // value.denominator)
++
++
++def exact_integer(token):
++    if not re.fullmatch(r"[+-]?(?:0|[1-9][0-9]*)", token) or len(token) > 11:
++        raise ValueError("integer token is not a supported decimal integer")
++    value = int(token)
++    if value < -2147483648 or value > 2147483647:
++        raise ValueError("integer token exceeds 32-bit range")
++    return value
++
++
++def exact_number(token):
++    """Parse a bounded exact decimal, failing closed on pathological exponents."""
++    if len(token) > 512:
++        raise ValueError("numeric token exceeds exact-proof budget")
++    if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", token):
++        raise ValueError("numeric token is not a decimal literal")
++    parts = token.lower().split("e")
++    if len(parts) > 2 or (len(parts) == 2 and abs(int(parts[1])) > 1000):
++        raise ValueError("numeric exponent exceeds exact-proof budget")
++    value = Fraction(token)
++    if value.numerator.bit_length() > 4096 or value.denominator.bit_length() > 4096:
++        raise ValueError("numeric precision exceeds exact-proof budget")
++    return value
++
++
++def prove(path):
++    data = read_cbf(path)
++    dims = [exact_integer(x[0]) for x in data["PSDCON"]]
++    if len(dims) != 1 or not 3 <= dims[0] <= 256:
++        raise ValueError("requires one PSD block of dimension 3..256")
++    n = dims[0]
++    m = n * (n - 1) // 2
++    if len(data["VAR"]) != m or sorted(exact_integer(x[0]) for x in data["INT"]) != list(range(m)):
++        raise ValueError("requires exactly one integral variable per matrix pair")
++    if any(cone != "L+" for cone in data["CON"]):
++        raise ValueError("requires scalar rows in L+ form")
++
++    pairs = {}
++    coefficients = {}
++    for block, var, row, col, value in data["HCOORD"]:
++        block, var, row, col = map(exact_integer, (block, var, row, col))
++        row, col = max(row, col), min(row, col)
++        if block != 0 or not (0 <= col < row < n and 0 <= var < m) or (row, col) in pairs or var in coefficients:
++            raise ValueError("Gram variable coordinates are not one-to-one")
++        pairs[row, col] = var
++        coefficients[var] = exact_number(value)
++    if len(pairs) != m or len(set(coefficients.values())) != 1:
++        raise ValueError("Gram pair coefficients are missing or nonuniform")
++    a = next(iter(coefficients.values()))
++
++    constants = {}
++    for block, row, col, value in data["DCOORD"]:
++        block, row, col = map(exact_integer, (block, row, col))
++        row, col = max(row, col), min(row, col)
++        if block != 0 or not (0 <= col <= row < n) or (row, col) in constants:
++            raise ValueError("invalid or duplicate Gram constant coordinate")
++        constants[row, col] = exact_number(value)
++    if len(constants) != n * (n + 1) // 2:
++        raise ValueError("incomplete Gram constant matrix")
++    diag = {constants[i, i] for i in range(n)}
++    offdiag = {constants[i, j] for i in range(n) for j in range(i)}
++    if len(diag) != 1 or len(offdiag) != 1:
++        raise ValueError("Gram constant matrix is nonuniform")
++    d, b = next(iter(diag)), next(iter(offdiag))
++    if a <= 0 or b >= 0:
++        raise ValueError("requires positive pair coefficient and negative off-diagonal")
++
++    rows = [dict() for _ in data["CON"]]
++    rowconst = [Fraction(0) for _ in rows]
++    for row, var, value in data["ACOORD"]:
++        row, var = exact_integer(row), exact_integer(var)
++        if not (0 <= row < len(rows) and 0 <= var < m):
++            raise ValueError("invalid scalar coordinate")
++        rows[row][var] = rows[row].get(var, Fraction(0)) + exact_number(value)
++    for row, value in data["BCOORD"]:
++        row = exact_integer(row)
++        if not 0 <= row < len(rows):
++            raise ValueError("invalid scalar constant coordinate")
++        rowconst[row] += exact_number(value)
++    rows = [{v: x for v, x in row.items() if x} for row in rows]
++
++    lower = [None] * m
++    upper = [None] * m
++    incident = [set() for _ in range(n)]
++    for (r, c), var in pairs.items():
++        incident[r].add(var)
++        incident[c].add(var)
++    degree_support = {frozenset(s): i for i, s in enumerate(incident)}
++    degree_lower = [None] * n
++    degree_upper = [None] * n
++    for row, constant in zip(rows, rowconst):
++        if len(row) == 1:
++            var, coef = next(iter(row.items()))
++            value = -constant / coef
++            if coef > 0:
++                lower[var] = value if lower[var] is None else max(lower[var], value)
++            elif coef < 0:
++                upper[var] = value if upper[var] is None else min(upper[var], value)
++        vertex = degree_support.get(frozenset(row))
++        if vertex is not None and len(set(row.values())) == 1:
++            coef = next(iter(row.values()))
++            value = -constant / coef
++            if coef > 0:
++                degree_lower[vertex] = value if degree_lower[vertex] is None else max(degree_lower[vertex], value)
++            elif coef < 0:
++                degree_upper[vertex] = value if degree_upper[vertex] is None else min(degree_upper[vertex], value)
++    if any(lo is None or hi is None or lo < 0 or hi > 1 for lo, hi in zip(lower, upper)):
++        raise ValueError("could not prove every integral variable lies in [0,1]")
++    if any(lo is None or hi is None for lo, hi in zip(degree_lower, degree_upper)):
++        raise ValueError("could not prove degree bounds for every vertex")
++    minsize = max(1, min(ceil_fraction(x) for x in degree_lower) + 1)
++    maxsize = min(n, max(x.numerator // x.denominator for x in degree_upper) + 1)
++    if minsize > maxsize:
++        raise ValueError("contradictory degree bounds; separate elementary proof needed")
++
++    # If i~j and j~k but i!~k, (1,-2,1) is a negative PSD witness.
++    triple = 6 * d - 8 * (a + b) + 2 * b
++    if triple >= 0:
++        raise ValueError("cannot prove transitivity from the 3x3 quadratic form")
++    delta = d - b - a
++    distributions = []
++    visits = 0
++
++    def enumerate_sizes(left, smallest, sizes):
++        nonlocal visits
++        visits += 1
++        if visits > 200000:
++            raise ValueError("group-size enumeration budget exceeded")
++        if left == 0:
++            distributions.append(tuple(sizes))
++            return
++        for size in range(smallest, min(maxsize, left) + 1):
++            enumerate_sizes(left - size, size, sizes + [size])
++
++    enumerate_sizes(n, minsize, [])
++    if not distributions:
++        raise ValueError("no group-size distribution; separate elementary proof needed")
++    witnesses = []
++    for sizes in distributions:
++        count = len(sizes)
++        # Set z_i=1/|group(i)| for each group.
++        value = delta * sum((Fraction(1, size) for size in sizes), Fraction(0)) + a * count + b * count * count
++        if value >= 0:
++            raise ValueError(f"distribution {sizes} has no negative group-constant witness")
++        witnesses.append((sizes, value))
++    print(f"PROVED exact infeasibility: n={n}, binary pairs={m}, allowed group sizes={minsize}..{maxsize}")
++    print(f"Nontransitive triple witness: {triple}")
++    for sizes, value in witnesses:
++        print(f"group sizes {sizes}: z^T M z = {value} ({float(value):.12g})")
++
++
++if __name__ == "__main__":
++    if len(sys.argv) != 2:
++        raise SystemExit(__doc__)
++    try:
++        prove(sys.argv[1])
++    except (ValueError, KeyError, IndexError, StopIteration, ZeroDivisionError) as error:
++        print(f"No certificate: {error}", file=sys.stderr)
++        raise SystemExit(2)
+diff --git a/check/test_check_cbf_primal_exact.py b/check/test_check_cbf_primal_exact.py
+new file mode 100644
+index 0000000..05827ba
+--- /dev/null
++++ b/check/test_check_cbf_primal_exact.py
+@@ -0,0 +1,97 @@
++#!/usr/bin/env python3
++"""Tests for the fail-closed exact CBF primal feasibility checker."""
++
++from fractions import Fraction
++from itertools import combinations
++from pathlib import Path
++import random
++import subprocess
++import sys
++import tempfile
++
++from check_cbf_primal_exact import exact_psd
++
++
++MODEL = """VER
++3
++OBJSENSE
++MIN
++VAR
++1 1
++L+ 1
++INT
++1
++0
++CON
++1 1
++L+ 1
++PSDCON
++1
++2
++OBJACOORD
++1
++0 1
++ACOORD
++1
++0 0 -1
++BCOORD
++1
++0 2
++HCOORD
++1
++0 0 0 0 1
++DCOORD
++2
++0 1 0 1
++0 1 1 1
++"""
++
++
++def determinant(matrix):
++    if len(matrix) == 1:
++        return matrix[0][0]
++    return sum(((-1) ** j * matrix[0][j] * determinant([row[:j] + row[j + 1:] for row in matrix[1:]])
++                for j in range(len(matrix))), Fraction(0))
++
++
++def main():
++    rng = random.Random(1234)
++    for _ in range(250):
++        n = 4
++        matrix = [[Fraction(0) for _ in range(n)] for _ in range(n)]
++        for i in range(n):
++            for j in range(i + 1):
++                matrix[i][j] = matrix[j][i] = Fraction(rng.randint(-2, 2))
++        by_minors = all(determinant([[matrix[i][j] for j in subset] for i in subset]) >= 0
++                        for size in range(1, n + 1) for subset in combinations(range(n), size))
++        assert exact_psd([row[:] for row in matrix]) == by_minors, matrix
++
++    checker = Path(__file__).with_name("check_cbf_primal_exact.py")
++    with tempfile.TemporaryDirectory() as temp:
++        model = Path(temp) / "model.cbf"
++        solution = Path(temp) / "solution.sol"
++        for text, value, objective, expected in (
++            (MODEL, "1", "1", "EXACT PRIMAL FEASIBLE"),
++            (MODEL, "2", "2", "EXACT PRIMAL FEASIBLE"),
++            (MODEL, "0", "0", "PSD violation"),
++            (MODEL, "1.5", "1.5", "integer violation"),
++            (MODEL, "3", "3", "scalar cone violation"),
++            (MODEL, "-1", "-1", "variable cone violation"),
++            (MODEL, "1", "2", "printed objective differs"),
++            (MODEL.replace("0 0 0 0 1\n", "0 0 0 0 1/2\n"), "1", "1", "not a decimal literal"),
++            (MODEL.replace("OBJACOORD\n1\n0 1", "OBJACOORD\n2\n0 1\n0 1"), "1", "2", "duplicate OBJACOORD"),
++            (MODEL.replace("ACOORD\n1\n0 0 -1", "ACOORD\n2\n0 0 -1\n0 0 -1"), "1", "1", "duplicate ACOORD"),
++            (MODEL.replace("DCOORD\n2\n", "DCOORD\n3\n0 0 1 1\n"), "1", "1", "duplicate DCOORD"),
++            (MODEL + "UNSUPPORTED\n", "1", "1", "unsupported section"),
++        ):
++            model.write_text(text)
++            solution.write_text(f"solution status: unknown\nobjective value: {objective}\nx_0 {value}\n")
++            result = subprocess.run([sys.executable, str(checker), str(model), str(solution)],
++                                    capture_output=True, text=True, timeout=10)
++            assert expected in result.stdout + result.stderr, (expected, result.stdout, result.stderr)
++            assert result.returncode == (0 if expected == "EXACT PRIMAL FEASIBLE" else 2)
++    print("exact primal checks and 250 principal-minor comparisons passed")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/check/test_gram_provenance_lifecycle.c b/check/test_gram_provenance_lifecycle.c
+new file mode 100644
+index 0000000..9e9df79
+--- /dev/null
++++ b/check/test_gram_provenance_lifecycle.c
+@@ -0,0 +1,154 @@
++/* Check transformed source-Gram provenance and stale-coefficient rejection.
++ *
++ * Build example:
++ * gcc -I src -I "$SCIP_PREFIX/include" check/test_gram_provenance_lifecycle.c \
++ *   -L "$BUILD/lib" -L "$SCIP_PREFIX/lib" -lscipsdp -lscip -o test_gram_provenance_lifecycle
++ * Run with the two library directories on LD_LIBRARY_PATH and a small CBF
++ * containing the exact source Gram block d=0.3, b=-0.3, a=0.6, k=2.
++ */
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#include "scip/scip.h"
++#include "scip/pub_heur.h"
++#include "scipsdp/cons_sdp.h"
++#include "scipsdp/scipsdpdefplugins.h"
++
++static
++int runCase(const char* path, SCIP_Bool certify)
++{
++   SCIP* scip = NULL;
++   SCIP_CONS* original = NULL;
++   SCIP_CONS* transformed = NULL;
++   SCIP_CONS** conss;
++   SCIP_HEUR* heur;
++   SCIP_VAR** vars;
++   SCIP_Real** vals;
++   SCIP_Real* constvals;
++   int** rows;
++   int** cols;
++   int* counts;
++   int* constrows;
++   int* constcols;
++   int nvars;
++   int nnonz;
++   int nconst;
++   int blocksize;
++   int length;
++   int i;
++   int success;
++
++   SCIP_CALL_ABORT( SCIPcreate(&scip) );
++   SCIP_CALL_ABORT( SCIPSDPincludeDefaultPlugins(scip) );
++   SCIP_CALL_ABORT( SCIPsetIntParam(scip, "display/verblevel", 0) );
++   SCIP_CALL_ABORT( SCIPsetHeuristics(scip, SCIP_PARAMSETTING_OFF, TRUE) );
++   SCIP_CALL_ABORT( SCIPsetIntParam(scip, "heuristics/sdpgramround/freq", 0) );
++   SCIP_CALL_ABORT( SCIPsetBoolParam(scip, "heuristics/sdpgramround/certify", certify) );
++   SCIP_CALL_ABORT( SCIPsetIntParam(scip, "presolving/maxrounds", 0) );
++   SCIP_CALL_ABORT( SCIPsetLongintParam(scip, "limits/nodes", 1) );
++   SCIP_CALL_ABORT( SCIPreadProb(scip, path, NULL) );
++   conss = SCIPgetConss(scip);
++   for (i = 0; i < SCIPgetNConss(scip); ++i)
++      if ( strcmp(SCIPconshdlrGetName(SCIPconsGetHdlr(conss[i])), "SDP") == 0 )
++         original = conss[i];
++   if ( original == NULL || ! SCIPconsSdpHasSourceGram(original, 2, 0.6, 0.3, -0.3) )
++   {
++      SCIP_CALL_ABORT( SCIPfree(&scip) );
++      return 0;
++   }
++   SCIP_CALL_ABORT( SCIPtransformProb(scip) );
++   SCIP_CALL_ABORT( SCIPgetTransformedCons(scip, original, &transformed) );
++   if ( transformed == NULL || ! SCIPconsSdpHasSourceGram(transformed, 2, 0.6, 0.3, -0.3) )
++   {
++      SCIP_CALL_ABORT( SCIPfree(&scip) );
++      return 0;
++   }
++
++   nvars = SCIPconsSdpGetNVars(scip, transformed);
++   SCIP_CALL_ABORT( SCIPconsSdpGetNNonz(scip, transformed, &nnonz, &nconst) );
++   length = nvars;
++   SCIP_CALL_ABORT( SCIPallocBufferArray(scip, &vars, nvars) );
++   SCIP_CALL_ABORT( SCIPallocBufferArray(scip, &counts, nvars) );
++   SCIP_CALL_ABORT( SCIPallocBufferArray(scip, &cols, nvars) );
++   SCIP_CALL_ABORT( SCIPallocBufferArray(scip, &rows, nvars) );
++   SCIP_CALL_ABORT( SCIPallocBufferArray(scip, &vals, nvars) );
++   SCIP_CALL_ABORT( SCIPallocBufferArray(scip, &constcols, nconst) );
++   SCIP_CALL_ABORT( SCIPallocBufferArray(scip, &constrows, nconst) );
++   SCIP_CALL_ABORT( SCIPallocBufferArray(scip, &constvals, nconst) );
++   SCIP_CALL_ABORT( SCIPconsSdpGetData(scip, transformed, &nvars, &nnonz, &blocksize, &length,
++      counts, cols, rows, vals, vars, &nconst, constcols, constrows, constvals, NULL, NULL, NULL) );
++   if ( nvars < 2 || counts[1] != 1 )
++      abort();
++   /* Alter a non-reference coefficient by less than the recognition tolerance.
++    * The first coefficient and provenance marker still match, so a guard that
++    * fails to inspect every current coefficient would trust stale metadata. */
++   vals[1][0] += 1e-8;
++   if ( ! SCIPconsSdpHasSourceGram(transformed, 2, 0.6, 0.3, -0.3) )
++      abort();
++   SCIPfreeBufferArray(scip, &constvals);
++   SCIPfreeBufferArray(scip, &constrows);
++   SCIPfreeBufferArray(scip, &constcols);
++   SCIPfreeBufferArray(scip, &vals);
++   SCIPfreeBufferArray(scip, &rows);
++   SCIPfreeBufferArray(scip, &cols);
++   SCIPfreeBufferArray(scip, &counts);
++   SCIPfreeBufferArray(scip, &vars);
++   heur = SCIPfindHeur(scip, "sdpgramround");
++   SCIP_CALL_ABORT( SCIPcaptureCons(scip, transformed) );
++   SCIP_CALL_ABORT( SCIPsolve(scip) );
++   success = certify ? SCIPheurGetNSolsFound(heur) == 0 : SCIPheurGetNSolsFound(heur) > 0;
++   success = success && ! SCIPconsSdpHasSourceGram(transformed, 2, 0.6, 0.3, -0.3);
++   SCIP_CALL_ABORT( SCIPreleaseCons(scip, &transformed) );
++   SCIP_CALL_ABORT( SCIPfree(&scip) );
++   return success;
++}
++
++static
++int runRepeatedTransform(const char* path)
++{
++   SCIP* scip = NULL;
++   SCIP_CONS* original = NULL;
++   SCIP_CONS* transformed;
++   SCIP_CONS** conss;
++   int i;
++   int pass;
++   int success = 1;
++
++   SCIP_CALL_ABORT( SCIPcreate(&scip) );
++   SCIP_CALL_ABORT( SCIPSDPincludeDefaultPlugins(scip) );
++   SCIP_CALL_ABORT( SCIPsetIntParam(scip, "display/verblevel", 0) );
++   SCIP_CALL_ABORT( SCIPreadProb(scip, path, NULL) );
++   conss = SCIPgetConss(scip);
++   for (i = 0; i < SCIPgetNConss(scip); ++i)
++      if ( strcmp(SCIPconshdlrGetName(SCIPconsGetHdlr(conss[i])), "SDP") == 0 )
++         original = conss[i];
++   if ( original == NULL )
++      success = 0;
++   for (pass = 0; pass < 2 && success; ++pass)
++   {
++      SCIP_CALL_ABORT( SCIPtransformProb(scip) );
++      SCIP_CALL_ABORT( SCIPgetTransformedCons(scip, original, &transformed) );
++      success = transformed != NULL && SCIPconsSdpHasSourceGram(transformed, 2, 0.6, 0.3, -0.3);
++      SCIP_CALL_ABORT( SCIPfreeTransform(scip) );
++      success = success && SCIPconsSdpHasSourceGram(original, 2, 0.6, 0.3, -0.3);
++   }
++   SCIP_CALL_ABORT( SCIPfree(&scip) );
++   return success;
++}
++
++int main(int argc, char** argv)
++{
++   if ( argc != 2 )
++   {
++      fprintf(stderr, "usage: %s model.cbf\n", argv[0]);
++      return 2;
++   }
++   if ( ! runCase(argv[1], TRUE) || ! runCase(argv[1], FALSE) || ! runRepeatedTransform(argv[1]) )
++   {
++      fprintf(stderr, "source Gram provenance lifecycle regression failed\n");
++      return 1;
++   }
++   puts("source Gram provenance survives repeated transformations, rejects stale coefficients, and is invalidated by presolving");
++   return 0;
++}
+diff --git a/check/test_prove_distance_partition_bound.py b/check/test_prove_distance_partition_bound.py
+new file mode 100644
+index 0000000..960408c
+--- /dev/null
++++ b/check/test_prove_distance_partition_bound.py
+@@ -0,0 +1,59 @@
++#!/usr/bin/env python3
++"""Check distance-partition lower bounds against exact exhaustive controls."""
++from fractions import Fraction
++from itertools import combinations, product
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++
++from test_check_cbf_primal_exact import determinant
++from test_prove_gram_partition import model
++
++
++def distance_model():
++    pairs = [(i, j) for i in range(4) for j in range(i)]
++    return model("2") + "OBJACOORD\n6\n" + "".join(f"{i} {r-c}\n" for i, (r, c) in enumerate(pairs))
++
++
++def main():
++    checker = Path(__file__).with_name("prove_distance_partition_bound.py")
++    base = distance_model()
++    with tempfile.TemporaryDirectory() as tmp:
++        path = Path(tmp) / "model.cbf"
++
++        def run(text):
++            path.write_text(text)
++            return subprocess.run([sys.executable, str(checker), str(path)], text=True, capture_output=True, timeout=10)
++
++        result = run(base)
++        assert result.returncode == 0 and "EXACT LOWER BOUND: 2;" in result.stdout, (result.stdout, result.stderr)
++        offset = run(base + "OBJBCOORD\n0.5\n")
++        assert offset.returncode == 0 and "EXACT LOWER BOUND: 5/2;" in offset.stdout
++        for control in (base.replace("OBJSENSE\nMIN", "OBJSENSE\nMAX"),
++                        base.replace("0 1\n1 2\n2 1", "0 2\n1 2\n2 1"),
++                        base.replace("0 1\n1 2\n2 1", "0 1/2\n1 2\n2 1"),
++                        model("2", omit_degree=True) + "OBJACOORD\n" + base.split("OBJACOORD\n", 1)[1],
++                        base.replace("HCOORD\n6\n0 0 1 0 2", "HCOORD\n6\n0 0 1 0 1"),
++                        base + "UNSUPPORTED\n"):
++            result = run(control)
++            assert result.returncode == 2, (result.stdout, result.stderr)
++
++    pairs = [(i, j) for i in range(4) for j in range(i)]
++    objectives = []
++    for bits in product((0, 1), repeat=6):
++        if any(sum(bits[v] for v, pair in enumerate(pairs) if vertex in pair) != 1 for vertex in range(4)):
++            continue
++        matrix = [[Fraction(1 if i == j else -1) for j in range(4)] for i in range(4)]
++        for (r, c), bit in zip(pairs, bits):
++            matrix[r][c] += 2 * bit
++            matrix[c][r] = matrix[r][c]
++        if all(determinant([[matrix[i][j] for j in subset] for i in subset]) >= 0
++               for size in range(1, 5) for subset in combinations(range(4), size)):
++            objectives.append(sum((r - c) * bit for (r, c), bit in zip(pairs, bits)))
++    assert objectives and min(objectives) == 2 and all(x >= 2 for x in objectives)
++    print("exact distance-partition lower bound and exhaustive controls passed")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/check/test_prove_gram_partition.py b/check/test_prove_gram_partition.py
+new file mode 100644
+index 0000000..3c13e83
+--- /dev/null
++++ b/check/test_prove_gram_partition.py
+@@ -0,0 +1,95 @@
++#!/usr/bin/env python3
++"""Exercise exact Gram infeasibility proof on valid and fail-closed controls."""
++
++from pathlib import Path
++from fractions import Fraction
++from itertools import combinations, product
++import subprocess
++import sys
++import tempfile
++
++
++def model(coefficient, omit_degree=False, omit_bound=False):
++    n = 4
++    pairs = [(i, j) for i in range(n) for j in range(i)]
++    rows = []
++    for var in range(len(pairs)):
++        rows.append(([(var, 1)], 0))
++        if not (omit_bound and var == 0):
++            rows.append(([(var, -1)], 1))
++    for vertex in range(n):
++        incident = [v for v, pair in enumerate(pairs) if vertex in pair]
++        rows.append(([(v, 1) for v in incident], -1))
++        if not (omit_degree and vertex == 0):
++            rows.append(([(v, -1) for v in incident], 1))
++    lines = ["VER", "1", "OBJSENSE", "MIN", "VAR", "6 1", "F 6", "INT", "6",
++             *map(str, range(6)), "CON", f"{len(rows)} 1", f"L+ {len(rows)}", "PSDCON", "1", "4"]
++    entries = [(r, v, c) for r, (terms, _) in enumerate(rows) for v, c in terms]
++    lines += ["ACOORD", str(len(entries))] + [f"{r} {v} {c}" for r, v, c in entries]
++    constants = [(r, b) for r, (_, b) in enumerate(rows) if b]
++    lines += ["BCOORD", str(len(constants))] + [f"{r} {b}" for r, b in constants]
++    lines += ["HCOORD", "6"] + [f"0 {v} {r} {c} {coefficient}" for v, (r, c) in enumerate(pairs)]
++    lines += ["DCOORD", "10"] + [f"0 {r} {c} {1 if r == c else -1}" for r in range(n) for c in range(r + 1)]
++    return "\n".join(lines) + "\n"
++
++
++def run(model_text, path):
++    path.write_text(model_text)
++    checker = Path(__file__).resolve().parent / "prove_gram_partition.py"
++    return subprocess.run([sys.executable, str(checker), str(path)], text=True, capture_output=True, timeout=10)
++
++
++def determinant(matrix):
++    if len(matrix) == 1:
++        return matrix[0][0]
++    return sum(((-1) ** j * matrix[0][j] * determinant([row[:j] + row[j + 1:] for row in matrix[1:]])
++                for j in range(len(matrix))), Fraction(0))
++
++
++def has_exact_feasible_assignment(coefficient):
++    """Enumerate all binary assignments and verify every exact principal minor."""
++    pairs = [(i, j) for i in range(4) for j in range(i)]
++    for bits in product((0, 1), repeat=len(pairs)):
++        if any(sum(bits[v] for v, pair in enumerate(pairs) if vertex in pair) != 1 for vertex in range(4)):
++            continue
++        matrix = [[Fraction(1 if i == j else -1) for j in range(4)] for i in range(4)]
++        for (r, c), bit in zip(pairs, bits):
++            matrix[r][c] += Fraction(coefficient) * bit
++            matrix[c][r] = matrix[r][c]
++        if all(determinant([[matrix[i][j] for j in subset] for i in subset]) >= 0
++               for size in range(1, 5) for subset in combinations(range(4), size)):
++            return True
++    return False
++
++
++def main():
++    with tempfile.TemporaryDirectory() as tmp:
++        path = Path(tmp) / "model.cbf"
++        for token in ("1.99999999", "199999999e-8"):
++            result = run(model(token), path)
++            assert result.returncode == 0, result.stderr
++            assert "-1/100000000" in result.stdout, result.stdout
++        negative = model("1.99999999")
++        for control in (model("2"), model("1.99999999", omit_degree=True),
++                        model("1.99999999", omit_bound=True), model("1e-1000000"),
++                        model("199999999/100000000"), model("1_99999999"),
++                        negative.replace("HCOORD\n6\n0 0 1 0", "HCOORD\n6\n0 0_0 1 0"),
++                        negative.replace("HCOORD\n6\n0 0 1 0", "HCOORD\n6\n0 00 1 0"),
++                        negative.replace("L+ 20", "Q 20"),
++                        negative.replace("0 0 1 0 1.99999999", "0 0 1 0 2"),
++                        negative.replace("HCOORD\n6\n", "HCOORD\n7\n0 0 1 0 1.99999999\n"),
++                        negative.replace("DCOORD\n10\n", "DCOORD\n11\n0 0 0 1\n"),
++                        negative + "UNSUPPORTED\n"):
++            result = run(control, path)
++            assert result.returncode == 2 and "No certificate:" in result.stderr, (result.stdout, result.stderr)
++        for coefficient in ("0.5", "1.5", "1.99999999", "2", "2.00000001", "2.5"):
++            result = run(model(coefficient), path)
++            feasible = has_exact_feasible_assignment(coefficient)
++            assert result.returncode != 0 or not feasible, (coefficient, result.stdout)
++            if feasible:
++                assert result.returncode == 2, (coefficient, result.stdout)
++    print("exact Gram proof and fail-closed controls passed")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/check/test_sdpgramround.py b/check/test_sdpgramround.py
+new file mode 100644
+index 0000000..ce1dc8b
+--- /dev/null
++++ b/check/test_sdpgramround.py
+@@ -0,0 +1,576 @@
++#!/usr/bin/env python3
++"""Check centered Gram rounding and rejection of unrelated infeasible candidates.
++
++Usage: python3 check/test_sdpgramround.py /path/to/scipsdp
++"""
++
++from fractions import Fraction
++from decimal import Decimal, localcontext
++from pathlib import Path
++import random
++import re
++import subprocess
++import sys
++import tempfile
++
++
++def fixture(extra_row=False, nonmatching=False, weights=None, maximize=False, fixed_first=False, extra_upper=False,
++            rank1_extra=False, extra_psd=None, extra_var=False, extra_positive=False, leading_extra=False,
++            weak_negative=False, weak_nonuniform=False, uniform_coef=None, uniform_diag=None, duplicate_const=False,
++            tiny_source=False, uniform_offdiag=None, tiny_literal="1e-300", alias_one_pair=False, literal_variation=False,
++            alias_one_constant=False):
++    n = 4
++    assert extra_psd in (None, "restrict", "infeasible", "decoy-first")
++    assert not (rank1_extra and extra_psd)
++    assert sum((extra_row, extra_upper, rank1_extra, extra_var)) <= 1
++    assert not fixed_first or not extra_var
++    assert not extra_positive or extra_var
++    offset = int(extra_var and leading_extra)
++    extra_idx = 0 if leading_extra else 6
++    has_extra = extra_row or extra_upper or rank1_extra or extra_var
++    pairs = [(r, c) for r in range(n) for c in range(r)]
++    varcones = ["6 2", "L- 1", "F 5"] if fixed_first else [f"{6 + extra_var} 1", f"F {6 + extra_var}"]
++    psdblocks = ["PSDCON", "2", "4", "4" if extra_psd == "decoy-first" else "2"] if rank1_extra or extra_psd else ["PSDCON", "1", "4"]
++    if rank1_extra:
++        psdblocks += ["PSDCONRANK1", "1", "1"]
++    lines = ["VER", "1", "OBJSENSE", "MAX" if maximize else "MIN", "VAR", *varcones,
++             "INT", "6", *map(str, range(offset, offset + 6)), "CON", f"{12 + has_extra} 1",
++             f"L+ {12 + has_extra}", *psdblocks, "OBJACOORD", "6"]
++    if weights is None:
++        weights = [1] * 6
++    lines += [f"{i + offset} {weights[i]}" for i in range(6)]
++    lines += ["ACOORD", str(12 + 6 * (extra_row or extra_upper) + rank1_extra + extra_var)]
++    for i in range(6):
++        lines += [f"{i} {i + offset} 1", f"{i + 6} {i + offset} -1"]
++    if extra_row:
++        lines += [f"12 {i + offset} 1" for i in range(6)]
++    if extra_upper:
++        lines += [f"12 {i + offset} -1" for i in range(6)]
++    if rank1_extra:
++        lines += ["12 0 -1"]  # with x_0 >= 0, forces x_0 = 0
++    if extra_var:
++        lines += [f"12 {extra_idx} 1"]
++    lines += ["BCOORD", str(6 + (extra_row or extra_upper or extra_positive))]
++    lines += [f"{i + 6} 1" for i in range(6)]
++    if extra_row:
++        lines += ["12 -3"]
++    if extra_upper:
++        lines += ["12 4"]
++    if extra_positive:
++        lines += ["12 -1"]
++    lines += ["HCOORD", str((12 if extra_psd == "decoy-first" else 6 + bool(rank1_extra or extra_psd))
++                            + tiny_source)]
++    for i, (r, c) in enumerate(pairs):
++        value = uniform_coef if uniform_coef is not None else 1.99999999 if weak_negative else 2
++        if literal_variation:
++            value = ("0.6", ".60", "6e-1")[i % 3]
++        if i == 0 and (nonmatching or extra_psd == "decoy-first"):
++            value = 2.2
++        elif i == 0 and weak_nonuniform:
++            value = 2.00000001
++        elif i == 0 and alias_one_pair:
++            value = "1.99999999999999999"
++        lines.append(f"0 {i + offset} {r} {c} {value}")
++    if tiny_source:
++        lines += [f"0 {offset} 0 0 {tiny_literal}"]  # nonzero source term is dropped by the default reader
++    if rank1_extra:
++        lines += ["1 0 1 0 1"]
++    if extra_psd == "restrict":
++        lines += [f"1 {offset} 0 0 -2"]  # PSD requires the first pair variable to be zero
++    elif extra_psd == "infeasible":
++        lines += [f"1 {offset} 1 0 1"]
++    elif extra_psd == "decoy-first":
++        lines += [f"1 {i + offset} {r} {c} 2" for i, (r, c) in enumerate(pairs)]
++    lines += ["DCOORD", str((20 if extra_psd == "decoy-first" else 10 + 2 * bool(rank1_extra or extra_psd))
++                           + duplicate_const)]
++    for r in range(n):
++        for c in range(r + 1):
++            if r == c:
++                value = uniform_diag if uniform_diag is not None else 1
++                if literal_variation:
++                    value = ("0.3", ".30", "3e-1")[r % 3]
++            elif alias_one_constant and (r, c) == (1, 0):
++                value = "-0.99999999999999999"
++            else:
++                value = uniform_offdiag if uniform_offdiag is not None else -1
++                if literal_variation:
++                    value = ("-0.3", "-.30", "-3e-1")[(r + c) % 3]
++            lines.append(f"0 {r} {c} {value}")
++    if duplicate_const:
++        lines += ["0 0 0 1"]
++    if rank1_extra:
++        lines += ["1 0 0 1", "1 1 1 1"]  # x_0 = 0 makes this block the rank-two identity
++    if extra_psd == "decoy-first":
++        lines += [f"1 {r} {c} {1 if r == c else -1}" for r in range(n) for c in range(r + 1)]
++    elif extra_psd:
++        lines += [f"1 0 0 {-1 if extra_psd == 'infeasible' else 1}", "1 1 1 1"]
++    return "\n".join(lines) + "\n", pairs
++
++
++def solve(binary, path, solution, improve=True, rounds=8, stopfirst=False, relocate=False, sollimit=None,
++          multiblock=False, zerofill=False, certify=True, candidatecert=False):
++    cmds = [f"read {path}", "set heuristics emphasis off", "set heuristics sdpgramround freq 0",
++            f"set heuristics sdpgramround improve {'TRUE' if improve else 'FALSE'}",
++            f"set heuristics sdpgramround relocate {'TRUE' if relocate else 'FALSE'}",
++            f"set heuristics sdpgramround multiblock {'TRUE' if multiblock else 'FALSE'}",
++            f"set heuristics sdpgramround zerofill {'TRUE' if zerofill else 'FALSE'}",
++            f"set heuristics sdpgramround certify {'TRUE' if certify else 'FALSE'}",
++            f"set heuristics sdpgramround candidatecert {'TRUE' if candidatecert else 'FALSE'}",
++            f"set heuristics sdpgramround rounds {rounds}",
++            "set presolving maxrounds 0", "set limits nodes 1"]
++    if stopfirst or sollimit is not None:
++        cmds.append(f"set limits solutions {sollimit if sollimit is not None else 1}")
++    cmds += ["optimize", "display statistics", f"write solution {solution}", "quit"]
++    args = [binary]
++    for cmd in cmds:
++        args.extend(["-c", cmd])
++    result = subprocess.run(args, capture_output=True, text=True, timeout=30, check=True)
++    match = re.search(r"^\s*sdpgramround\s*:\s*\S+\s+\S+\s+(\d+)\s+(\d+)\s+(\d+)",
++                      result.stdout, re.MULTILINE)
++    assert match, result.stdout + "\n" + result.stderr
++    return tuple(map(int, match.groups())), result.stdout
++
++
++def permuted_model(n, groups, seed, uniform_diag=None, uniform_coef=None, always_feasible_second=False,
++                   integral_scale=False, uniform_offdiag=None):
++    """Exact-size Gram model with shuffled pair columns, an extra variable and a second PSD block."""
++    rng = random.Random(seed)
++    pairs = [(r, c) for r in range(n) for c in range(r)]
++    rng.shuffle(pairs)
++    m = len(pairs)
++    weights = [rng.randrange(-9, 10) for _ in pairs]
++    group_sizes = [n // groups + (g < n % groups) for g in range(groups)]
++    within = sum(size * (size - 1) // 2 for size in group_sizes)
++    # x_0 is an unrelated continuous variable. The Gram variables are x_1...x_m.
++    lines = ["VER", "1", "OBJSENSE", "MIN", "VAR", f"{m + 1} 1", f"F {m + 1}",
++             "INT", str(m), *map(str, range(1, m + 1)),
++             "CON", f"{2 * m + 3} 1", f"L+ {2 * m + 3}",
++             "PSDCON", "2", str(n), "2", "OBJACOORD", str(m)]
++    lines += [f"{i + 1} {weights[i]}" for i in range(m)]
++    # Variable bounds, exact within-group edge count, and nonnegative extra x_0.
++    lines += ["ACOORD", str(4 * m + 1)]
++    for i in range(m):
++        lines += [f"{i} {i + 1} 1", f"{m + i} {i + 1} -1"]
++    lines += [f"{2 * m} {i + 1} 1" for i in range(m)]
++    lines += [f"{2 * m + 1} {i + 1} -1" for i in range(m)]
++    lines += [f"{2 * m + 2} 0 1"]
++    lines += ["BCOORD", str(m + 2)]
++    lines += [f"{m + i} 1" for i in range(m)]
++    lines += [f"{2 * m} {-within}", f"{2 * m + 1} {within}"]
++    lines += ["HCOORD", str(m + 1)]
++    coefficient = (str(groups) if integral_scale else f"{groups / (groups - 1):.17g}") if uniform_coef is None else uniform_coef
++    lines += [f"0 {i + 1} {r} {c} {coefficient}" for i, (r, c) in enumerate(pairs)]
++    lines += ["1 1 0 0 1" if always_feasible_second else "1 1 0 0 -2"]
++    lines += ["DCOORD", str(n * (n + 1) // 2 + 2)]
++    default_diag = str(groups - 1) if integral_scale else '1'
++    default_offdiag = uniform_offdiag if uniform_offdiag is not None else '-1' if integral_scale else f"{-1 / (groups - 1):.17g}"
++    lines += [f"0 {r} {c} {uniform_diag if uniform_diag is not None else default_diag}"
++              if r == c else f"0 {r} {c} {default_offdiag}"
++              for r in range(n) for c in range(r + 1)]
++    lines += ["1 0 0 1", "1 1 1 1"]
++    return "\n".join(lines) + "\n", pairs, weights, within
++
++
++def check_permuted(binary, directory):
++    """Check recognition and original-model feasibility over deterministic variable permutations."""
++    path, sol = directory / "permuted.cbf", directory / "permuted.sol"
++    for n in range(4, 8):
++        for groups in range(2, min(4, n) + 1):
++            model, pairs, weights, within = permuted_model(n, groups, seed=100 * n + groups, integral_scale=True)
++            path.write_text(model)
++            stats, output = solve(binary, path, sol, multiblock=True, zerofill=True,
++                                  improve=False, stopfirst=True)
++            assert stats[1] >= 1, (n, groups, output)
++            values = [0.0] * (len(pairs) + 1)
++            for match in re.finditer(r"^x_(\d+)\s+([-+0-9.eE]+)", sol.read_text(), re.MULTILINE):
++                values[int(match.group(1))] = float(match.group(2))
++            assert values[0] == 0 and all(value in (0, 1) for value in values[1:])
++            assert values[1] == 0 and sum(values[1:]) == within
++            # Binary unit-diagonal PSD matrices are precisely equivalence relations.
++            equal = {(r, c): values[i + 1] for i, (r, c) in enumerate(pairs)}
++            for a in range(n):
++                for b in range(a):
++                    for c in range(b):
++                        assert equal[a, b] + equal[a, c] + equal[b, c] != 2
++            components = n - sum(all(equal[max(v, w), min(v, w)] == 0 for w in range(v)) is False
++                                 for v in range(n))
++            assert components <= groups
++            objmatch = re.search(r"^objective value:\s*([-+0-9.eE]+)", sol.read_text(), re.MULTILINE)
++            assert objmatch and abs(float(objmatch.group(1)) - sum(w * v for w, v in zip(weights, values[1:]))) < 1e-8
++
++
++def check_certificate_boundaries(binary, directory):
++    """Compare certificate decisions to exact rational signs around singular Gram blocks."""
++    path, sol = directory / "boundary.cbf", directory / "boundary.sol"
++    unit = Fraction(1, 1 << 40)
++    def decimal(value):
++        with localcontext() as ctx:
++            ctx.prec = 80
++            return str(Decimal(value.numerator) / Decimal(value.denominator))
++    for di in range(-3, 4):
++        for ai in range(-3, 4):
++            diag = Fraction(1) + di * unit
++            coef = Fraction(2) + ai * unit
++            model, _ = fixture(uniform_diag=decimal(diag), uniform_coef=decimal(coef))
++            path.write_text(model)
++            uniform, output = solve(binary, path, sol, improve=False, rounds=1, stopfirst=True)
++            expected_uniform = di - ai >= 0 and ai >= 0
++            assert bool(uniform[1]) == expected_uniform, (di, ai, "uniform", output)
++            candidate, output = solve(binary, path, sol, improve=False, rounds=1,
++                                      candidatecert=True, stopfirst=True)
++            # The balanced 2+2 block's nontrivial exact eigenvalue is (di+ai)*unit.
++            # Exact rational candidate certification also accepts PSD equality.
++            expected_candidate = expected_uniform or (di - ai >= 0 and ai < 0 and di + ai >= 0)
++            assert bool(candidate[1]) == expected_candidate, (di, ai, "candidate", output)
++
++    # Nonuniform group sizes 2,2,1 require the full rank-one-update criterion.
++    for di in range(-3, 4):
++        for ai in range(-3, 4):
++            diag = Fraction(1) + di * unit
++            coef = Fraction(3, 2) + ai * unit
++            model, _, _, _ = permuted_model(5, 3, seed=503, uniform_diag=decimal(diag),
++                                             uniform_coef=decimal(coef), always_feasible_second=True)
++            path.write_text(model)
++            uniform, output = solve(binary, path, sol, improve=False, rounds=1, multiblock=True,
++                                    zerofill=True, stopfirst=True)
++            expected_uniform = di - ai >= 0 and ai >= 0
++            assert bool(uniform[1]) == expected_uniform, (di, ai, "k3-uniform", output)
++            candidate, output = solve(binary, path, sol, improve=False, rounds=1, multiblock=True,
++                                      zerofill=True, candidatecert=True, stopfirst=True)
++            delta = diag + Fraction(1, 2) - coef
++            residual = Fraction(1) - sum(Fraction(size, 1) / (delta + coef * size)
++                                         for size in (2, 2, 1)) / 2
++            expected_candidate = expected_uniform or (delta >= 0 and ai < 0 and residual >= 0)
++            assert bool(candidate[1]) == expected_candidate, (di, ai, "k3-candidate", residual, output)
++
++    # Four groups with sizes 2,2,1,1 exercise another exact rank-one boundary.
++    for di in range(-3, 4):
++        for ai in range(-3, 4):
++            diag = Fraction(3) + di * unit
++            coef = Fraction(4) + ai * unit
++            model, _, _, _ = permuted_model(6, 4, seed=604, uniform_diag=decimal(diag),
++                                             uniform_coef=decimal(coef), always_feasible_second=True,
++                                             integral_scale=True)
++            path.write_text(model)
++            uniform, output = solve(binary, path, sol, improve=False, rounds=1, multiblock=True,
++                                    zerofill=True, stopfirst=True)
++            expected_uniform = di - ai >= 0 and ai >= 0
++            assert bool(uniform[1]) == expected_uniform, (di, ai, "k4-uniform", output)
++            candidate, output = solve(binary, path, sol, improve=False, rounds=1, multiblock=True,
++                                      zerofill=True, candidatecert=True, stopfirst=True)
++            delta = diag + 1 - coef
++            residual = 1 - sum(Fraction(size, 1) / (delta + coef * size) for size in (2, 2, 1, 1))
++            expected_candidate = expected_uniform or (delta >= 0 and ai < 0 and residual >= 0)
++            assert bool(candidate[1]) == expected_candidate, (di, ai, "k4-candidate", residual, output)
++
++    # Still closer to singularity, conservatism may reject valid cases; no
++    # accepted assignment may have a negative exact eigenvalue criterion.
++    tiny = Fraction(1, 1 << 48)
++    for n, groups, sizes in ((4, 2, (2, 2)), (5, 3, (2, 2, 1))):
++        offdiag = -Fraction(1, groups - 1)
++        for di in range(-3, 4):
++            for ai in range(-3, 4):
++                diag = Fraction(1) + di * tiny
++                coef = Fraction(groups, groups - 1) + ai * tiny
++                if groups == 2:
++                    model, _ = fixture(uniform_diag=decimal(diag), uniform_coef=decimal(coef))
++                else:
++                    model, _, _, _ = permuted_model(n, groups, seed=503, uniform_diag=decimal(diag),
++                                                     uniform_coef=decimal(coef), always_feasible_second=True)
++                path.write_text(model)
++                delta = diag - offdiag - coef
++                residual = 1 + offdiag * sum(Fraction(size, 1) / (delta + coef * size) for size in sizes)
++                exact_psd = delta >= 0 and residual >= 0
++                for candidatecert in (False, True):
++                    stats, output = solve(binary, path, sol, improve=False, rounds=1, stopfirst=True,
++                                          multiblock=(groups == 3), zerofill=(groups == 3),
++                                          candidatecert=candidatecert)
++                    assert not stats[1] or exact_psd, (di, ai, groups, candidatecert, delta, residual, output)
++
++
++def check_source_tokens(binary, directory):
++    """Compare equivalent and rounding-aliased decimal exponent representations."""
++    path, sol = directory / "tokens.cbf", directory / "tokens.sol"
++    for exponent in (0, 1, 2, 5, 10, 16, 17, 18, 30, 80, 200, 400):
++        power = 10 ** exponent
++        exact = f"{2 * power}e-{exponent}"
++        model, _ = fixture(uniform_coef=exact)
++        path.write_text(model)
++        stats, output = solve(binary, path, sol, improve=False, rounds=1, stopfirst=True)
++        assert stats[1] >= 1, (exponent, "exact", output)
++        if exponent >= 17:
++            alias = f"{2 * power - 1}e-{exponent}"
++            assert Fraction(alias) < 2 and float(alias) == 2.0
++            model, _ = fixture(uniform_coef=alias)
++            path.write_text(model)
++            stats, output = solve(binary, path, sol, improve=False, rounds=1)
++            assert stats[1] == 0, (exponent, "alias", output)
++
++
++def check_decimal_source_signs(binary, directory):
++    """Distinguish source-rational Gram signs even when nearby tokens alias in binary64."""
++    path, sol = directory / "decimal-signs.cbf", directory / "decimal-signs.sol"
++    unit = Fraction(1, 10 ** 18)
++    def decimal(value):
++        with localcontext() as ctx:
++            ctx.prec = 80
++            return str(Decimal(value.numerator) / Decimal(value.denominator))
++    for di in range(-3, 4):
++        for ai in range(-3, 4):
++            diag = Fraction(3, 10) + di * unit
++            coef = Fraction(3, 5) + ai * unit
++            model, _ = fixture(uniform_diag=decimal(diag), uniform_offdiag="-0.3", uniform_coef=decimal(coef))
++            path.write_text(model)
++            stats, output = solve(binary, path, sol, improve=False, rounds=1, stopfirst=True)
++            expected = di - ai >= 0 and ai >= 0
++            assert bool(stats[1]) == expected, (di, ai, "source decimal signs", output)
++    for di in range(-3, 4):
++        for ai in range(-3, 4):
++            diag = Fraction(3, 5) + di * unit
++            coef = Fraction(9, 10) + ai * unit
++            model, _, _, _ = permuted_model(5, 3, 503, uniform_diag=decimal(diag), uniform_coef=decimal(coef),
++                                             uniform_offdiag="-0.3", always_feasible_second=True)
++            path.write_text(model)
++            stats, output = solve(binary, path, sol, improve=False, rounds=1, stopfirst=True,
++                                  multiblock=True, zerofill=True)
++            expected = di - ai >= 0 and ai >= 0
++            assert bool(stats[1]) == expected, (di, ai, "k3 source decimal signs", output)
++    for di in range(-3, 4):
++        for ai in range(-3, 4):
++            diag = Fraction(9, 10) + di * unit
++            coef = Fraction(6, 5) + ai * unit
++            model, _, _, _ = permuted_model(6, 4, 604, uniform_diag=decimal(diag), uniform_coef=decimal(coef),
++                                             uniform_offdiag="-0.3", always_feasible_second=True)
++            path.write_text(model)
++            stats, output = solve(binary, path, sol, improve=False, rounds=1, stopfirst=True,
++                                  multiblock=True, zerofill=True)
++            expected = di - ai >= 0 and ai >= 0
++            assert bool(stats[1]) == expected, (di, ai, "k4 source decimal signs", output)
++
++
++def main():
++    if len(sys.argv) != 2:
++        raise SystemExit(__doc__)
++    binary = str(Path(sys.argv[1]).resolve())
++    with tempfile.TemporaryDirectory() as tmp:
++        tmp = Path(tmp)
++        good, pairs = fixture()
++        path, sol = tmp / "good.cbf", tmp / "good.sol"
++        path.write_text(good)
++        stats, output = solve(binary, path, sol)
++        assert stats[0] >= 1 and stats[1] >= 1, output
++        text = sol.read_text()
++        values = [0] * len(pairs)
++        for m in re.finditer(r"^x_(\d+)\s+([-+0-9.eE]+)", text, re.MULTILINE):
++            values[int(m.group(1))] = float(m.group(2))
++        assert all(v in (0, 1) for v in values)
++        # A balanced two-way partition of four vertices has two within-group edges.
++        assert sum(values) == 2
++        membership = {(r, c): values[i] for i, (r, c) in enumerate(pairs)}
++        for a in range(4):
++            for b in range(a):
++                for c in range(b):
++                    # Binary PSD Gram entries define an equivalence relation.
++                    x, y, z = membership[a, b], membership[a, c], membership[b, c]
++                    assert x + y + z != 2
++        bad, _ = fixture(extra_row=True)
++        path.write_text(bad)
++        stats, output = solve(binary, path, tmp / "other.sol")
++        assert stats[1] == 0, output  # every balanced sample violates sum(x) >= 3
++        bad, _ = fixture(nonmatching=True)
++        path.write_text(bad)
++        stats, output = solve(binary, path, tmp / "nonmatching.sol")
++        assert stats[1] == 0, output  # a perturbed affine coefficient must not match
++        nearly_indefinite, _ = fixture(weak_negative=True)
++        path.write_text(nearly_indefinite)
++        # For either balanced 2+2 partition, z_i=1/2 gives this exact
++        # negative quadratic form for the decimal coefficient data.
++        assert Fraction(1, 100000000) + 2 * Fraction("1.99999999") - 4 == Fraction(-1, 100000000)
++        stats, output = solve(binary, path, tmp / "strict-indefinite.sol", certify=True)
++        assert stats[1] == 0, output  # strict certificate rejects a known negative Gram direction
++        stats, output = solve(binary, path, tmp / "tolerated-indefinite.sol", certify=False, stopfirst=True)
++        assert stats[1] >= 1, output  # the ordinary SCIP tolerance alone accepts it
++        nearly_nonuniform, _ = fixture(weak_nonuniform=True)
++        path.write_text(nearly_nonuniform)
++        stats, output = solve(binary, path, tmp / "strict-nonuniform.sol", certify=True)
++        assert stats[1] == 0, output  # approximate shape is not enough for the uniform certificate
++        stats, output = solve(binary, path, tmp / "tolerated-nonuniform.sol", certify=False, stopfirst=True)
++        assert stats[1] >= 1, output
++        # Source provenance distinguishes a decimal that rounds to 2.0 but
++        # encodes a strictly indefinite exact model.
++        decimal_alias, _ = fixture(uniform_coef="1.99999999999999999")
++        path.write_text(decimal_alias)
++        assert Fraction("1.99999999999999999") - 2 < 0
++        stats, output = solve(binary, path, tmp / "decimal-alias.sol", certify=True, stopfirst=True)
++        assert stats[1] == 0, output
++        stats, output = solve(binary, path, tmp / "decimal-permissive.sol", certify=False, stopfirst=True)
++        assert stats[1] >= 1, output
++        for name, kwargs in (("pair", {"alias_one_pair": True}), ("constant", {"alias_one_constant": True})):
++            nonuniform_alias, _ = fixture(**kwargs)
++            path.write_text(nonuniform_alias)
++            stats, output = solve(binary, path, tmp / f"alias-one-{name}.sol", certify=True)
++            assert stats[1] == 0, output  # stored doubles look uniform, source rationals do not
++            stats, output = solve(binary, path, tmp / f"alias-one-{name}-permissive.sol", certify=False, stopfirst=True)
++            assert stats[1] >= 1, output
++        exponent_alias, _ = fixture(uniform_coef="199999999999999999e-17")
++        path.write_text(exponent_alias)
++        stats, output = solve(binary, path, tmp / "exponent-alias.sol", certify=True, stopfirst=True)
++        assert stats[1] == 0, output
++        exact_exponent, _ = fixture(uniform_coef="20e-1", uniform_diag="10e-1", uniform_offdiag="-10e-1")
++        path.write_text(exact_exponent)
++        stats, output = solve(binary, path, tmp / "exponent-exact.sol", certify=True, stopfirst=True)
++        assert stats[1] >= 1, output
++        exact_exponent, _ = fixture(uniform_coef=".2e1", uniform_diag="+000.10e1")
++        path.write_text(exact_exponent)
++        stats, output = solve(binary, path, tmp / "exponent-exact-shifted.sol", certify=True, stopfirst=True)
++        assert stats[1] >= 1, output
++        half_exponent, _ = fixture(uniform_coef="1e0", uniform_diag="5e-1", uniform_offdiag="-5e-1")
++        path.write_text(half_exponent)
++        stats, output = solve(binary, path, tmp / "exponent-half.sol", certify=True, stopfirst=True)
++        assert stats[1] >= 1, output  # raw SCIP rational scanner mis-parses 5e-1; normalization must not
++        constant_alias, _ = fixture(uniform_offdiag="-0.99999999999999999")
++        path.write_text(constant_alias)
++        stats, output = solve(binary, path, tmp / "constant-alias.sol", certify=True)
++        assert stats[1] == 0, output
++        stats, output = solve(binary, path, tmp / "constant-alias-permissive.sol", certify=False, stopfirst=True)
++        assert stats[1] >= 1, output
++        # Exact decimal coefficients d=0.3, b=-0.3, a=0.6 yield
++        # 0.6*(X-J/2), but none is binary64-representable. A uniform
++        # source-rational certificate can still prove this family PSD.
++        nondyadic, _ = fixture(uniform_diag="0.3", uniform_offdiag="-0.3", uniform_coef="0.6")
++        path.write_text(nondyadic)
++        assert Fraction("0.3") - Fraction("-0.3") - Fraction("0.6") == 0
++        assert Fraction("0.6") + 2 * Fraction("-0.3") == 0
++        stats, output = solve(binary, path, tmp / "nondyadic-strict.sol", certify=True)
++        assert stats[1] >= 1, output
++        stats, output = solve(binary, path, tmp / "nondyadic-permissive.sol", certify=False, stopfirst=True)
++        assert stats[1] >= 1, output
++        for name, coef in (("negative-delta", "0.60000000000000001"),
++                           ("negative-centered", "0.59999999999999999")):
++            nearby, _ = fixture(uniform_diag="0.3", uniform_offdiag="-0.3", uniform_coef=coef)
++            path.write_text(nearby)
++            stats, output = solve(binary, path, tmp / f"nondyadic-{name}.sol", certify=True)
++            assert stats[1] == 0, output  # exact source signs, not aliased binary64 signs, decide certification
++        variations, _ = fixture(literal_variation=True)
++        path.write_text(variations)
++        stats, output = solve(binary, path, tmp / "nondyadic-variations.sol", certify=True, stopfirst=True)
++        assert stats[1] >= 1, output  # different source spellings represent the same exact rationals
++        tiny, _ = fixture(tiny_source=True)
++        path.write_text(tiny)
++        stats, output = solve(binary, path, tmp / "tiny-strict.sol", certify=True)
++        assert stats[1] == 0, output  # a dropped nonzero invalidates source provenance
++        stats, output = solve(binary, path, tmp / "tiny-permissive.sol", certify=False, stopfirst=True)
++        assert stats[1] >= 1, output
++        tiny, _ = fixture(tiny_source=True, tiny_literal="1e-9999")
++        path.write_text(tiny)
++        stats, output = solve(binary, path, tmp / "underflow-strict.sol", certify=True)
++        assert stats[1] == 0, output  # underflowed nonzero and extreme exponent cannot gain exact provenance
++        stats, output = solve(binary, path, tmp / "underflow-permissive.sol", certify=False, stopfirst=True)
++        assert stats[1] >= 1, output
++        duplicate, _ = fixture(duplicate_const=True)
++        path.write_text(duplicate)
++        stats, output = solve(binary, path, tmp / "duplicate-strict.sol", certify=True)
++        assert stats[1] == 0, output
++        stats, output = solve(binary, path, tmp / "duplicate-permissive.sol", certify=False, stopfirst=True)
++        assert stats[1] >= 1, output
++        with localcontext() as ctx:
++            ctx.prec = 80
++            dyadic_coef = str(Decimal(2) - Decimal(1) / Decimal(1 << 27))
++        nearly_indefinite, _ = fixture(uniform_coef=dyadic_coef, weights=[-1] * 6)
++        path.write_text(nearly_indefinite)
++        stats, output = solve(binary, path, tmp / "candidate-balanced.sol", candidatecert=True)
++        assert stats[0] >= 1 and stats[1] == 0, output  # every balanced candidate has a negative witness
++        stats, output = solve(binary, path, tmp / "candidate-onegroup.sol", candidatecert=True,
++                              relocate=True, rounds=1, stopfirst=True)
++        assert stats[0] >= 1 and stats[1] >= 1, output  # the all-one group is strictly PSD for these coefficients
++        assert re.search(r"^objective value:\s*-6(?:\.0*)?\s*$", (tmp / "candidate-onegroup.sol").read_text(), re.MULTILINE)
++        bad, _ = fixture(fixed_first=True)
++        path.write_text(bad)
++        stats, output = solve(binary, path, tmp / "fixed.sol")
++        assert stats[1] == 0, output  # a globally fixed pair cannot be freely randomized
++        bad, _ = fixture(rank1_extra=True)
++        path.write_text(bad)
++        stats, output = solve(binary, path, tmp / "rank1.sol")
++        assert stats[0] >= 1 and stats[1] == 0, output  # separate rank-one block must reject recognized candidates
++        restricted, _ = fixture(extra_psd="restrict")
++        path.write_text(restricted)
++        stats, output = solve(binary, path, tmp / "multi-off.sol")
++        assert stats[1] == 0, output  # default recognizes a single ordinary PSD block only
++        stats, output = solve(binary, path, tmp / "multi-on.sol", multiblock=True, stopfirst=True)
++        assert stats[0] >= 1 and stats[1] >= 1, output
++        assert not re.search(r"^x_0\s+1(?:\.0*)?\s", (tmp / "multi-on.sol").read_text(), re.MULTILINE)
++        infeasible, _ = fixture(extra_psd="infeasible")
++        path.write_text(infeasible)
++        stats, output = solve(binary, path, tmp / "multi-bad.sol", multiblock=True)
++        assert stats[0] >= 1 and stats[1] == 0, output  # the other PSD block rejects every candidate
++        decoy, _ = fixture(extra_psd="decoy-first")
++        path.write_text(decoy)
++        stats, output = solve(binary, path, tmp / "multi-decoy.sol", multiblock=True, stopfirst=True)
++        assert stats[0] >= 1 and stats[1] >= 1, output  # an early nonmatching block must not hide a later match
++        extra, _ = fixture(extra_var=True, leading_extra=True)
++        path.write_text(extra)
++        stats, output = solve(binary, path, tmp / "extra-off.sol")
++        assert stats[1] == 0, output  # default does not guess values for unrelated variables
++        stats, output = solve(binary, path, tmp / "extra-zero.sol", zerofill=True, stopfirst=True)
++        assert stats[0] >= 1 and stats[1] >= 1, output
++        assert not re.search(r"^x_0\s+[^0\s]", (tmp / "extra-zero.sol").read_text(), re.MULTILINE)
++        extra, _ = fixture(extra_var=True, extra_positive=True, leading_extra=True)
++        path.write_text(extra)
++        stats, output = solve(binary, path, tmp / "extra-positive.sol", zerofill=True)
++        assert stats[0] >= 1 and stats[1] == 0, output  # zero violates the extra variable's scalar row
++        extra, _ = fixture(extra_psd="restrict", extra_var=True, leading_extra=True)
++        path.write_text(extra)
++        stats, output = solve(binary, path, tmp / "extra-multi.sol", zerofill=True, multiblock=True, stopfirst=True)
++        assert stats[0] >= 1 and stats[1] >= 1, output  # both generalizations compose and pass all PSD checks
++        weighted, _ = fixture(weights=[9, 1, 8, 7, 5, 9])
++        path.write_text(weighted)
++        base = tmp / "weighted-base.sol"
++        improved = tmp / "weighted-improved.sol"
++        solve(binary, path, base, improve=False, rounds=1, stopfirst=True)
++        solve(binary, path, improved, improve=True, rounds=1, stopfirst=True)
++        def objective(solfile):
++            match = re.search(r"^objective value:\s*([-+0-9.eE]+)", solfile.read_text(), re.MULTILINE)
++            assert match
++            return float(match.group(1))
++        assert objective(improved) <= objective(base)
++        assert objective(base) > 6  # this seed starts from a strictly worse balanced partition
++        assert objective(improved) == 6  # enumerate the three balanced two-group assignments
++        weighted, _ = fixture(weights=[1, 9, 8, 7, 6, 5], maximize=True)
++        path.write_text(weighted)
++        solve(binary, path, base, improve=False, rounds=1, stopfirst=True)
++        solve(binary, path, improved, improve=True, rounds=1, stopfirst=True)
++        assert objective(base) < 15, (objective(base), objective(improved))
++        assert objective(improved) == 15, (objective(base), objective(improved))
++        unbalanced, _ = fixture(weights=[-1] * 6)
++        path.write_text(unbalanced)
++        solve(binary, path, base, rounds=1, stopfirst=True)
++        stats, output = solve(binary, path, improved, rounds=1, relocate=True, sollimit=3)
++        assert stats[1] >= 3, output
++        assert objective(base) == -2
++        assert objective(improved) == -6  # all vertices in one group is feasible and optimal
++        unbalanced, _ = fixture(extra_row=True, weights=[-1] * 6)
++        path.write_text(unbalanced)
++        stats, output = solve(binary, path, improved, rounds=1, relocate=True, sollimit=2)
++        assert stats[1] >= 2, output
++        assert objective(improved) == -6  # balanced seed fails the extra row; checked relocation passes it
++        unbalanced, _ = fixture(extra_upper=True, weights=[-1] * 6)
++        path.write_text(unbalanced)
++        stats, output = solve(binary, path, improved, rounds=1, relocate=True, sollimit=3)
++        assert stats[1] >= 2, output
++        assert objective(improved) == -3  # intermediate relocation feasible; final all-one point violates the row
++        unbalanced, _ = fixture(weights=[1] * 6, maximize=True)
++        path.write_text(unbalanced)
++        solve(binary, path, base, rounds=1, stopfirst=True)
++        stats, output = solve(binary, path, improved, rounds=1, relocate=True, sollimit=3)
++        assert stats[1] >= 3, output
++        assert objective(base) == 2
++        assert objective(improved) == 6  # objective sense is handled correctly for relocation too
++        check_permuted(binary, tmp)
++        check_certificate_boundaries(binary, tmp)
++        check_source_tokens(binary, tmp)
++        check_decimal_source_signs(binary, tmp)
++    print("Gram rounding guards and numerical boundary cases passed")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/check/test_sdprand_retries.py b/check/test_sdprand_retries.py
+new file mode 100644
+index 0000000..0e7372e
+--- /dev/null
++++ b/check/test_sdprand_retries.py
+@@ -0,0 +1,61 @@
++#!/usr/bin/env python3
++"""Exercise randomized root retries on the small CBF example.
++
++Usage: python3 check/test_sdprand_retries.py /path/to/scipsdp
++"""
++
++import os
++from pathlib import Path
++import re
++import subprocess
++import sys
++
++
++def solve(binary, instance, rounds, backtrack=False):
++    commands = [
++        f"read {instance}",
++        "set heuristics emphasis off",
++        "set heuristics sdprand freq 1",
++        f"set heuristics sdprand rootrounds {rounds}",
++        f"set heuristics sdprand backtrack {'TRUE' if backtrack else 'FALSE'}",
++        "set limits nodes 1",
++        "optimize",
++        "display solution",
++        "quit",
++    ]
++    args = [binary]
++    for command in commands:
++        args.extend(["-c", command])
++    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
++    result = subprocess.run(args, text=True, capture_output=True, env=env, timeout=30, check=True)
++    assert "node limit reached" in result.stdout, result.stdout
++    return result.stdout
++
++
++def main():
++    if len(sys.argv) != 2:
++        raise SystemExit(__doc__)
++    binary = str(Path(sys.argv[1]).resolve())
++    instance = Path(__file__).resolve().parent.parent / "instances/example_small_cbf.cbf"
++    single = solve(binary, instance, 1)
++    repeated = solve(binary, instance, 10)
++    reversed_decision = solve(binary, instance, 1, backtrack=True)
++    assert "no solution available" in single
++    for output in (repeated, reversed_decision):
++        vals = {}
++        for var in range(3):
++            match = re.search(rf"^x_{var}\s+([-+0-9.eE]+)", output, re.MULTILINE)
++            assert match, output
++            vals[var] = float(match.group(1))
++        x, y, z = (vals[i] for i in range(3))
++        # Check the original linear and PSD constraints independently of SCIP's checker.
++        assert all(v == round(v) and -10 <= v <= 10 for v in (x, y, z))
++        assert 1 <= x + y + z <= 8
++        assert x >= 0 and z >= 0 and x * z - y * y >= -1e-8
++        assert z >= 0 and z * 2.1 - x * x >= -1e-8
++        assert x - 2 * y - z < 0
++    print("root retries produced an independently checked feasible incumbent")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/src/scipsdp/cons_sdp.c b/src/scipsdp/cons_sdp.c
+index bd6ddb6..78d733f 100644
+--- a/src/scipsdp/cons_sdp.c
++++ b/src/scipsdp/cons_sdp.c
+@@ -186,6 +186,12 @@ struct SCIP_ConsData
+    SCIP_Bool*            issymunique;        /**< for each matrix marks whether it is unique and cannot be symmetric */
+    SCIP_Real             maxrhsentry;        /**< maximum entry of constant matrix (needed for DIMACS error norm) */
+    SCIP_Bool             rankone;            /**< Should matrix be rank one? */
++   SCIP_Bool             sourceexact;        /**< original source coefficients were exactly representable before presolve */
++   int                   sourcegramk;        /**< source-rational certified Gram group count; 0 if unknown */
++   SCIP_Bool             sourcegramuniform;  /**< source was uniform and stored reference values are available */
++   SCIP_Real             sourcegrama;        /**< stored pair coefficient at source certification */
++   SCIP_Real             sourcegramdiag;     /**< stored diagonal constant at source certification */
++   SCIP_Real             sourcegramoffdiag;  /**< stored off-diagonal constant at source certification */
+    int*                  maxevsubmat;        /**< two row indices of 2x2 subdeterminant with maximal eigenvalue [or -1,-1 if not available] */
+    SCIP_Bool             addedquadcons;      /**< Are the quadratic 2x2-minor constraints already added (in the rank1-case)?  */
+    /* alternative view via matrix entries for propagation */
+@@ -4630,6 +4636,10 @@ SCIP_RETCODE fixAndAggrVars(
+ 
+       consdata = SCIPconsGetData(conss[c]);
+       assert( consdata != NULL );
++      /* Any fixing or aggregation may change the original coefficient map. */
++      consdata->sourceexact = FALSE;
++      consdata->sourcegramk = 0;
++      consdata->sourcegramuniform = FALSE;
+       assert( consdata->locks != NULL );
+       assert( consdata->rankone || strcmp(SCIPconshdlrGetName(SCIPconsGetHdlr(conss[c])), CONSHDLR_NAME) == 0 );
+       assert( ! consdata->rankone || strcmp(SCIPconshdlrGetName(SCIPconsGetHdlr(conss[c])), CONSHDLRRANK1_NAME) == 0 );
+@@ -7425,6 +7435,15 @@ SCIP_DECL_CONSPRESOL(consPresolSdp)
+ 
+    *result = SCIP_DIDNOTRUN;
+ 
++   /* Source provenance is intentionally available only before presolving. */
++   for (c = 0; c < nconss; ++c)
++   {
++      SCIP_CONSDATA* consdata = SCIPconsGetData(conss[c]);
++      consdata->sourceexact = FALSE;
++      consdata->sourcegramk = 0;
++      consdata->sourcegramuniform = FALSE;
++   }
++
+    /* if some variables have been fixed or aggregated */
+    if ( nnewfixedvars + nnewaggrvars > 0 )
+    {
+@@ -7722,6 +7741,12 @@ SCIP_DECL_CONSTRANS(consTransSdp)
+    targetdata->nvars = sourcedata->nvars;
+    targetdata->nnonz = sourcedata->nnonz;
+    targetdata->blocksize = sourcedata->blocksize;
++   targetdata->sourceexact = sourcedata->sourceexact;
++   targetdata->sourcegramk = sourcedata->sourcegramk;
++   targetdata->sourcegramuniform = sourcedata->sourcegramuniform;
++   targetdata->sourcegrama = sourcedata->sourcegrama;
++   targetdata->sourcegramdiag = sourcedata->sourcegramdiag;
++   targetdata->sourcegramoffdiag = sourcedata->sourcegramoffdiag;
+    targetdata->matrixvar = NULL;
+    targetdata->matrixval = NULL;
+    targetdata->matrixconst = NULL;
+@@ -8971,6 +8996,12 @@ SCIP_DECL_CONSPARSE(consParseSdp)
+ 
+    /* create constraint data */
+    SCIP_CALL( SCIPallocBlockMemory(scip, &consdata) );
++   consdata->sourceexact = FALSE;
++   consdata->sourcegramk = 0;
++   consdata->sourcegramuniform = FALSE;
++   consdata->sourcegrama = 0.0;
++   consdata->sourcegramdiag = 0.0;
++   consdata->sourcegramoffdiag = 0.0;
+    consdata->nvars = 0;
+    consdata->nnonz = 0;
+    consdata->constnnonz = 0;
+@@ -10213,6 +10244,61 @@ SCIP_Bool SCIPconsSdpShouldBeRankOne(
+    return consdata->rankone;
+ }
+ 
++/** Mark original coefficient provenance for use before presolving. */
++void SCIPconsSdpSetSourceExact(
++   SCIP_CONS*            cons,
++   SCIP_Bool             sourceexact
++   )
++{
++   SCIP_CONSDATA* consdata = SCIPconsGetData(cons);
++   assert( consdata != NULL );
++   consdata->sourceexact = sourceexact;
++}
++
++/** Get original coefficient provenance for use before presolving. */
++SCIP_Bool SCIPconsSdpGetSourceExact(
++   SCIP_CONS*            cons
++   )
++{
++   SCIP_CONSDATA* consdata = SCIPconsGetData(cons);
++   assert( consdata != NULL );
++   return consdata->sourceexact;
++}
++
++/** Set a source-rational Gram certificate for use before presolving. */
++void SCIPconsSdpSetSourceGramK(
++   SCIP_CONS*            cons,
++   int                   k,
++   SCIP_Real             a,
++   SCIP_Real             diag,
++   SCIP_Real             offdiag
++   )
++{
++   SCIP_CONSDATA* consdata = SCIPconsGetData(cons);
++   assert( consdata != NULL );
++   assert( k >= 0 );
++   consdata->sourcegramk = k;
++   consdata->sourcegramuniform = TRUE;
++   consdata->sourcegrama = a;
++   consdata->sourcegramdiag = diag;
++   consdata->sourcegramoffdiag = offdiag;
++}
++
++/** Check the source-rational Gram certificate and its stored reference values. */
++SCIP_Bool SCIPconsSdpHasSourceGram(
++   SCIP_CONS*            cons,
++   int                   k,
++   SCIP_Real             a,
++   SCIP_Real             diag,
++   SCIP_Real             offdiag
++   )
++{
++   SCIP_CONSDATA* consdata = SCIPconsGetData(cons);
++   assert( consdata != NULL );
++   return consdata->sourcegramuniform && (k == 0 || consdata->sourcegramk == k) && consdata->sourcegrama == a &&
++      consdata->sourcegramdiag == diag && consdata->sourcegramoffdiag == offdiag;
++}
++
+ /** returns two row indices of 2x2 subdeterminant with maximal eigenvalue [or -1,-1 if not available] */
+ SCIP_RETCODE SCIPconsSdpGetMaxEVSubmat(
+    SCIP_CONS*            cons,               /**< the constraint for which the existence of a rank one constraint should be checked */
+@@ -10300,6 +10386,12 @@ SCIP_RETCODE SCIPcreateConsSdp(
+ 
+    /* create constraint data */
+    SCIP_CALL( SCIPallocBlockMemory(scip, &consdata) );
++   consdata->sourceexact = FALSE;
++   consdata->sourcegramk = 0;
++   consdata->sourcegramuniform = FALSE;
++   consdata->sourcegrama = 0.0;
++   consdata->sourcegramdiag = 0.0;
++   consdata->sourcegramoffdiag = 0.0;
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &consdata->nvarnonz, nvars) );
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &consdata->col, nvars) );
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &consdata->row, nvars) );
+@@ -10539,6 +10631,12 @@ SCIP_RETCODE SCIPcreateConsSdpRank1(
+ 
+    /* create constraint data */
+    SCIP_CALL( SCIPallocBlockMemory(scip, &consdata) );
++   consdata->sourceexact = FALSE;
++   consdata->sourcegramk = 0;
++   consdata->sourcegramuniform = FALSE;
++   consdata->sourcegrama = 0.0;
++   consdata->sourcegramdiag = 0.0;
++   consdata->sourcegramoffdiag = 0.0;
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &consdata->nvarnonz, nvars) );
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &consdata->col, nvars) );
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &consdata->row, nvars) );
+diff --git a/src/scipsdp/cons_sdp.h b/src/scipsdp/cons_sdp.h
+index 55acdef..7c4db46 100644
+--- a/src/scipsdp/cons_sdp.h
++++ b/src/scipsdp/cons_sdp.h
+@@ -268,6 +268,41 @@ SCIP_Bool SCIPconsSdpShouldBeRankOne(
+    SCIP_CONS*            cons                /**< the constraint for which the existence of a rank one constraint should be checked */
+    );
+ 
++/** Mark whether original SDP coefficient tokens were exactly representable.
++ *  This provenance is only valid immediately before presolving; coefficient
++ *  modifications in presolve are not tracked. Unknown origins default to FALSE. */
++SCIP_EXPORT
++void SCIPconsSdpSetSourceExact(
++   SCIP_CONS*            cons,               /**< SDP constraint */
++   SCIP_Bool             sourceexact         /**< whether source coefficients are exact */
++   );
++
++/** Returns source-token provenance; callers must only use it before presolving. */
++SCIP_EXPORT
++SCIP_Bool SCIPconsSdpGetSourceExact(
++   SCIP_CONS*            cons                /**< SDP constraint */
++   );
++
++/** Store uniform source coefficients and, if k>0, their Gram certificate before presolving. */
++SCIP_EXPORT
++void SCIPconsSdpSetSourceGramK(
++   SCIP_CONS*            cons,               /**< SDP constraint */
++   int                   k,                  /**< certified group count; zero means unknown */
++   SCIP_Real             a,                  /**< stored pair coefficient corresponding to the source */
++   SCIP_Real             diag,               /**< stored diagonal constant corresponding to the source */
++   SCIP_Real             offdiag             /**< stored off-diagonal constant corresponding to the source */
++   );
++
++/** Check uniform source reference values and, if k>0, the source Gram certificate before presolving. */
++SCIP_EXPORT
++SCIP_Bool SCIPconsSdpHasSourceGram(
++   SCIP_CONS*            cons,               /**< SDP constraint */
++   int                   k,                  /**< group count, or zero to check uniform source references only */
++   SCIP_Real             a,                  /**< current stored pair coefficient */
++   SCIP_Real             diag,               /**< current stored diagonal constant */
++   SCIP_Real             offdiag             /**< current stored off-diagonal constant */
++   );
++
+ /** returns two row indices of 2x2 subdeterminant with maximal eigenvalue [or -1,-1 if not available] */
+ SCIP_EXPORT
+ SCIP_RETCODE SCIPconsSdpGetMaxEVSubmat(
+diff --git a/src/scipsdp/heur_sdprand.c b/src/scipsdp/heur_sdprand.c
+index 3673f90..681560f 100644
+--- a/src/scipsdp/heur_sdprand.c
++++ b/src/scipsdp/heur_sdprand.c
+@@ -35,10 +35,14 @@
+ /*---+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9----+----0----+----1----+----2*/
+ 
+ #include <assert.h>
++#include <math.h>
+ #include <string.h>
+ 
+ #include "heur_sdprand.h"
+ #include "relax_sdp.h"
++#include "cons_sdp.h"
++#include "scip/config.h"
++#include "scip/rational.h"
+ 
+ /* turn off lint warnings for whole file: */
+ /*lint --e{788,818}*/
+@@ -60,6 +64,25 @@
+ 
+ #define DEFAULT_RANDSEED                211  /**< default random seed */
+ #define DEFAULT_RUNFORLP                FALSE/**< Should randomized rounding be applied if we are solving LPs? */
++#define DEFAULT_ROOTROUNDS                1  /**< maximum independent rounding attempts at the root */
++#define DEFAULT_ROOTTIME                5.0  /**< maximum time in seconds before starting another root attempt */
++#define DEFAULT_BACKTRACK              FALSE /**< try the other rounding direction after propagation cutoff */
++#define MAX_ROUND_BACKTRACKS            128  /**< maximum opposite-direction trials per attempt */
++#define GRAM_MAXSIZE                    256  /**< maximum dimension of a recognized Gram block */
++#define GRAM_ROUNDS                       8  /**< balanced candidate partitions to try */
++#define GRAM_MAXTIME                    2.0  /**< maximum time before starting a further candidate check */
++#define GRAM_MAXSWAPS                   100  /**< maximum objective-improving pair exchanges per candidate */
++
++/** Optional sufficient PSD certificate for one co-membership assignment. */
++struct GramCertificate
++{
++   SCIP_Bool             required;
++   int                   n;
++   int                   k;
++   SCIP_Real             diag;
++   SCIP_Real             a;
++   SCIP_Real             b;
++};
+ 
+ /* locally defined heuristic data */
+ struct SCIP_HeurData
+@@ -67,6 +90,10 @@ struct SCIP_HeurData
+    SCIP_SOL*             sol;                /**< working solution */
+    SCIP_RANDNUMGEN*      randnumgen;         /**< random number generator */
+    SCIP_Bool             runforlp;           /**< Should randomized rounding be applied if we are solving LPs? */
++   SCIP_Bool             roottried;          /**< whether the root retry budget was already used */
++   SCIP_Bool             backtrack;          /**< retry the opposite direction after a probing cutoff */
++   int                   rootrounds;         /**< maximum number of root attempts */
++   SCIP_Real             roottime;           /**< time budget for starting root attempts */
+ };
+ 
+ 
+@@ -124,6 +151,7 @@ SCIP_DECL_HEURINIT(heurInitSdprand)
+    /* create working solution and random number generator */
+    SCIP_CALL( SCIPcreateSol(scip, &heurdata->sol, heur) );
+    SCIP_CALL( SCIPcreateRandom(scip, &(heurdata->randnumgen), SCIPinitializeRandomSeed(scip, DEFAULT_RANDSEED), TRUE) );
++   heurdata->roottried = FALSE;
+ 
+    return SCIP_OKAY;
+ }
+@@ -148,9 +176,14 @@ SCIP_DECL_HEUREXIT(heurExitSdprand)
+    return SCIP_OKAY;
+ }
+ 
+-/** execution method of primal heuristic */
++/** perform one randomized rounding attempt */
+ static
+-SCIP_DECL_HEUREXEC(heurExecSdprand)
++SCIP_RETCODE runSdprand(
++   SCIP*                 scip,
++   SCIP_HEUR*            heur,
++   SCIP_Bool             nodeinfeasible,
++   SCIP_RESULT*          result
++   )
+ {  /*lint --e{715}*/
+    SCIP_HEURDATA* heurdata;
+    SCIP_CONSHDLR* conshdlrsdp;
+@@ -166,6 +199,7 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+    int freq = -1;
+    int nfixed = 0;
+    int nrounded = 0;
++   int nbacktracks = 0;
+    int nvars;
+    int v;
+ 
+@@ -366,6 +400,9 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+ 
+       if ( lbadjust || ubadjust )
+       {
++         int olddepth;
++
++         olddepth = SCIPgetProbingDepth(scip);
+          SCIP_CALL( SCIPnewProbingNode(scip) );
+ 
+          /* tighten the bounds to fix the variable for the probing node */
+@@ -382,6 +419,28 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+ 
+          /* call propagation routines for the reduced problem */
+          SCIP_CALL( SCIPpropagateProbing(scip, 1, &cutoff, &ndomreds) );
++
++         /* A failed probing decision proves only that this direction is
++          * impossible in the current probing path. Try the other adjacent
++          * integer value, if it was allowed before the decision. */
++         if ( cutoff && heurdata->backtrack && nbacktracks < MAX_ROUND_BACKTRACKS && ! SCIPisStopped(scip) )
++         {
++            SCIP_Real other = SCIPisFeasEQ(scip, newval, floorval) ? ceilval : floorval;
++
++            if ( SCIPisFeasGE(scip, other, lb) && SCIPisFeasLE(scip, other, ub) )
++            {
++               SCIP_CALL( SCIPbacktrackProbing(scip, olddepth) );
++               SCIP_CALL( SCIPnewProbingNode(scip) );
++               if ( SCIPisGT(scip, other, lb) )
++                  SCIP_CALL( SCIPchgVarLbProbing(scip, var, other) );
++               if ( SCIPisLT(scip, other, ub) )
++                  SCIP_CALL( SCIPchgVarUbProbing(scip, var, other) );
++               cutoff = FALSE;
++               SCIP_CALL( SCIPpropagateProbing(scip, 1, &cutoff, &ndomreds) );
++               newval = other;
++               ++nbacktracks;
++            }
++         }
+       }
+ 
+       /* change solution value */
+@@ -407,8 +466,8 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+             assert( ! SCIPvarIsIntegral(vars[v]) || SCIPisFeasIntegral(scip, SCIPgetSolVal(scip, heurdata->sol, vars[v])) );
+ #endif
+ 
+-         /* try to add solution to SCIP - do not need to check integrality here */
+-         SCIP_CALL( SCIPtrySol(scip, heurdata->sol, FALSE, FALSE, FALSE, FALSE, TRUE, &success) );
++         /* Probing propagation can change other bounds; validate the whole candidate. */
++         SCIP_CALL( SCIPtrySol(scip, heurdata->sol, FALSE, TRUE, TRUE, TRUE, TRUE, &success) );
+ 
+          if ( success )
+          {
+@@ -470,6 +529,595 @@ SCIP_DECL_HEUREXEC(heurExecSdprand)
+    return SCIP_OKAY;
+ }
+ 
++/** execution method of the randomized rounding primal heuristic */
++static
++SCIP_DECL_HEUREXEC(heurExecSdprand)
++{  /*lint --e{715}*/
++   SCIP_HEURDATA* heurdata;
++   SCIP_RESULT roundresult;
++   SCIP_Real starttime;
++   int round;
++
++   heurdata = SCIPheurGetData(heur);
++   assert( heurdata != NULL );
++
++   /* Only retry at the root, once per solve, before an incumbent exists.  LP-only
++    * execution and all other nodes retain the original single-attempt behavior. */
++   if ( nodeinfeasible || SCIPgetDepth(scip) != 0 || heurdata->roottried ||
++      SCIPgetBestSol(scip) != NULL || ! SCIPisRelaxSolValid(scip) || heurdata->rootrounds <= 1 )
++      return runSdprand(scip, heur, nodeinfeasible, result);
++
++   heurdata->roottried = TRUE;
++   starttime = SCIPgetSolvingTime(scip);
++   *result = SCIP_DIDNOTRUN;
++
++   for (round = 0; round < heurdata->rootrounds && ! SCIPisStopped(scip); ++round)
++   {
++      if ( round > 0 && (SCIPgetBestSol(scip) != NULL ||
++            SCIPgetSolvingTime(scip) - starttime >= heurdata->roottime) )
++         break;
++
++      SCIP_CALL( runSdprand(scip, heur, FALSE, &roundresult) );
++      /* SCIPendProbing() restores the relaxation solution and its LP-inclusion
++       * flag, so each attempt starts from the same root relaxation. */
++      *result = roundresult;
++      if ( roundresult != SCIP_DIDNOTFIND )
++         break;
++   }
++
++   return SCIP_OKAY;
++}
++
++/** Check candidate-specific PSD with exact rational arithmetic on source-exact coefficients. */
++static
++SCIP_RETCODE gramCandidateCertified(
++   SCIP*                 scip,
++   const struct GramCertificate* certificate,
++   const int*            labels,
++   SCIP_Bool*            valid
++   )
++{
++#if !defined(SCIP_WITH_BOOST)
++   (void)scip;
++   (void)certificate;
++   (void)labels;
++   *valid = FALSE;
++   return SCIP_OKAY;
++#else
++   SCIP_RATIONAL** r;
++   int sizes[GRAM_MAXSIZE];
++   int i;
++
++   *valid = FALSE;
++   BMSclearMemoryArray(sizes, certificate->k);
++   for (i = 0; i < certificate->n; ++i)
++   {
++      assert( 0 <= labels[i] && labels[i] < certificate->k );
++      ++sizes[labels[i]];
++   }
++   SCIP_CALL( SCIPrationalCreateBufferArray(SCIPbuffer(scip), &r, 7) );
++   SCIPrationalSetReal(r[0], certificate->diag);
++   SCIPrationalDiffReal(r[0], r[0], certificate->b);
++   SCIPrationalDiffReal(r[0], r[0], certificate->a);  /* delta=d-b-a */
++   SCIPrationalSetReal(r[1], certificate->b);
++   SCIPrationalSetReal(r[2], certificate->a);
++   SCIPrationalSetReal(r[3], 0.0);                   /* sum */
++
++   /* The group-constant restriction is D+b ss^T, with
++    * D_gg=delta+a*n_g and s_g=sqrt(n_g). Since b<0 and D>0, PSD is
++    * equivalent to 1+b*sum_g n_g/D_gg >= 0. */
++   for (i = 0; i < certificate->k; ++i)
++   {
++      if ( sizes[i] == 0 )
++         continue;
++      SCIPrationalSetReal(r[4], (SCIP_Real)sizes[i]);
++      SCIPrationalMultReal(r[5], r[2], (SCIP_Real)sizes[i]);
++      SCIPrationalAdd(r[5], r[5], r[0]);
++      if ( SCIPrationalIsAbsInfinity(r[5]) || ! SCIPrationalIsPositive(r[5]) )
++         goto TERMINATE;
++      SCIPrationalDiv(r[6], r[4], r[5]);
++      SCIPrationalAdd(r[3], r[3], r[6]);
++      if ( SCIPrationalIsAbsInfinity(r[3]) )
++         goto TERMINATE;
++   }
++   SCIPrationalMult(r[6], r[1], r[3]);
++   SCIPrationalAddReal(r[6], r[6], 1.0);
++   *valid = ! SCIPrationalIsAbsInfinity(r[6]) && ! SCIPrationalIsNegative(r[6]);
++
++ TERMINATE:
++   SCIPrationalFreeBufferArray(SCIPbuffer(scip), &r, 7);
++   return SCIP_OKAY;
++#endif
++}
++
++/** Check and store a complete co-membership assignment. */
++static
++SCIP_RETCODE tryGramLabels(
++   SCIP*                 scip,
++   SCIP_HEUR*            heur,
++   SCIP_VAR**            vars,
++   int**                 rows,
++   int**                 cols,
++   const int*            labels,
++   int                   nvars,
++   const struct GramCertificate* certificate,
++   SCIP_RESULT*          result
++   )
++{
++   SCIP_SOL* sol;
++   SCIP_Bool success;
++   int i;
++
++   if ( certificate->required )
++   {
++      SCIP_Bool valid;
++      SCIP_CALL( gramCandidateCertified(scip, certificate, labels, &valid) );
++      if ( ! valid )
++         return SCIP_OKAY;
++   }
++
++   SCIP_CALL( SCIPcreateSol(scip, &sol, heur) );
++   for (i = 0; i < nvars; ++i)
++      SCIP_CALL( SCIPsetSolVal(scip, sol, vars[i], labels[rows[i][0]] == labels[cols[i][0]] ? 1.0 : 0.0) );
++   SCIP_CALL( SCIPtrySolFree(scip, &sol, FALSE, TRUE, TRUE, TRUE, TRUE, &success) );
++   if ( success )
++      *result = SCIP_FOUNDSOL;
++   return SCIP_OKAY;
++}
++
++/** Check the sufficient uniform Gram certificate using exact rational arithmetic. */
++static
++SCIP_RETCODE gramUniformCertificate(
++   SCIP*                 scip,
++   SCIP_Real             diag,
++   SCIP_Real             offdiag,
++   SCIP_Real             a,
++   int                   ngroups,
++   SCIP_Bool*            deltaok,
++   SCIP_Bool*            centeredok
++   )
++{
++#if !defined(SCIP_WITH_BOOST)
++   (void)scip;
++   (void)diag;
++   (void)offdiag;
++   (void)a;
++   (void)ngroups;
++   *deltaok = FALSE;
++   *centeredok = FALSE;
++   return SCIP_OKAY;
++#else
++   SCIP_RATIONAL** r;
++
++   *deltaok = FALSE;
++   *centeredok = FALSE;
++   if ( SCIPisInfinity(scip, diag) || SCIPisInfinity(scip, -offdiag) || SCIPisInfinity(scip, a) )
++      return SCIP_OKAY;
++   SCIP_CALL( SCIPrationalCreateBufferArray(SCIPbuffer(scip), &r, 4) );
++   SCIPrationalSetReal(r[0], diag);
++   SCIPrationalDiffReal(r[0], r[0], offdiag);
++   SCIPrationalDiffReal(r[0], r[0], a);
++   SCIPrationalSetReal(r[1], offdiag);
++   SCIPrationalMultReal(r[2], r[1], (SCIP_Real)ngroups);
++   SCIPrationalSetReal(r[3], a);
++   SCIPrationalAdd(r[2], r[2], r[3]);
++   *deltaok = ! SCIPrationalIsAbsInfinity(r[0]) && ! SCIPrationalIsNegative(r[0]);
++   *centeredok = ! SCIPrationalIsAbsInfinity(r[2]) && ! SCIPrationalIsNegative(r[2]);
++   SCIPrationalFreeBufferArray(SCIPbuffer(scip), &r, 4);
++   return SCIP_OKAY;
++#endif
++}
++
++/** Generate balanced co-membership candidates for a recognized centered Gram block.
++ *
++ * This is a candidate generator only: all original constraints, bounds and
++ * integrality are checked by SCIP before a solution is stored.  In particular,
++ * near-matching coefficients are never used to certify PSD or a dual bound.
++ */
++static
++SCIP_RETCODE runGramround(
++   SCIP*                 scip,
++   SCIP_HEUR*            heur,
++   SCIP_CONS*            cons,
++   SCIP_RESULT*          result
++   )
++{
++   SCIP_VAR** vars;
++   SCIP_Real** vals;
++   SCIP_Real* constvals;
++   SCIP_Real* constmat;
++   SCIP_Real* weights;
++   SCIP_RANDNUMGEN* randnumgen;
++   int** rows;
++   int** cols;
++   int* varnnz;
++   int* constrows;
++   int* constcols;
++   int* seen;
++   int* seenvars;
++   int* order;
++   int* labels;
++   SCIP_Real diag;
++   SCIP_Real offdiag;
++   SCIP_Real coeff;
++   SCIP_Real tol;
++   SCIP_Real starttime;
++   SCIP_Bool recognized;
++   SCIP_Bool improve;
++   SCIP_Bool relocate;
++   SCIP_Bool zerofill;
++   SCIP_Bool certify;
++   SCIP_Bool candidatecert;
++   SCIP_Bool sourcegramcert;
++   SCIP_Bool sourceuniform;
++   struct GramCertificate certificate;
++   int blocksize;
++   int nvars;
++   int totalvars;
++   int nnonz;
++   int nconst;
++   int arraylength;
++   int ngroups;
++   int rounds;
++   int trial;
++   int i;
++   int j;
++
++   *result = SCIP_DIDNOTRUN;
++   certificate.required = FALSE;
++   blocksize = SCIPconsSdpGetBlocksize(scip, cons);
++   nvars = SCIPconsSdpGetNVars(scip, cons);
++   totalvars = SCIPgetNVars(scip);
++   SCIP_CALL( SCIPgetBoolParam(scip, "heuristics/sdpgramround/zerofill", &zerofill) );
++   if ( blocksize < 2 || blocksize > GRAM_MAXSIZE ||
++      nvars != blocksize * (blocksize - 1) / 2 || nvars > totalvars ||
++      (! zerofill && totalvars != nvars) )
++      return SCIP_OKAY;
++
++   SCIP_CALL( SCIPconsSdpGetNNonz(scip, cons, &nnonz, &nconst) );
++   if ( nnonz != nvars || nconst != blocksize * (blocksize + 1) / 2 )
++      return SCIP_OKAY;
++
++   SCIP_CALL( SCIPallocBufferArray(scip, &vars, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &varnnz, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &cols, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &rows, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &vals, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &constcols, nconst) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &constrows, nconst) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &constvals, nconst) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &constmat, blocksize * blocksize) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &seen, nvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &seenvars, totalvars) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &order, blocksize) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &labels, blocksize) );
++   SCIP_CALL( SCIPallocBufferArray(scip, &weights, blocksize * blocksize) );
++
++   arraylength = nvars;
++   SCIP_CALL( SCIPconsSdpGetData(scip, cons, &nvars, &nnonz, &blocksize, &arraylength,
++         varnnz, cols, rows, vals, vars, &nconst, constcols, constrows, constvals, NULL, NULL, NULL) );
++   SCIP_CALL( SCIPconsSdpGetFullConstMatrix(scip, cons, constmat) );
++
++   /* M(x) = sum A_j x_j - A_0.  Recognize a positive scaling of
++    * X - J/k, where X has unit diagonal and binary co-membership entries. */
++   diag = -constmat[0];
++   offdiag = -constmat[1];
++   recognized = isfinite(diag) && isfinite(offdiag) && diag > 0.0 && offdiag < 0.0;
++   ngroups = 0;
++   if ( recognized )
++   {
++      SCIP_Real kval = 1.0 - diag / offdiag;
++      if ( ! isfinite(kval) || kval < 1.5 || kval > blocksize + 0.5 )
++         recognized = FALSE;
++      else
++      {
++         ngroups = (int) (kval + 0.5);
++         if ( REALABS(kval - ngroups) > 1e-5 || ngroups < 2 || ngroups > blocksize )
++            recognized = FALSE;
++      }
++   }
++   coeff = diag - offdiag;
++   if ( ! isfinite(coeff) )
++      recognized = FALSE;
++   tol = 1e-7 * MAX(1.0, MAX(REALABS(diag), REALABS(coeff)));
++   for (i = 0; i < blocksize && recognized; ++i)
++      for (j = 0; j < blocksize; ++j)
++         if ( ! isfinite(constmat[i * blocksize + j]) ||
++            REALABS(-constmat[i * blocksize + j] - (i == j ? diag : offdiag)) > tol )
++         {
++            recognized = FALSE;
++            break;
++         }
++   BMSclearMemoryArray(seen, nvars);
++   BMSclearMemoryArray(seenvars, totalvars);
++   for (i = 0; i < nvars && recognized; ++i)
++   {
++      int r;
++      int c;
++      int pos;
++      int idx;
++
++      if ( varnnz[i] != 1 || ! SCIPvarIsIntegral(vars[i]) || ! isfinite(vals[i][0]) ||
++         ! SCIPisFeasLE(scip, SCIPvarGetLbGlobal(vars[i]), 0.0) ||
++         ! SCIPisFeasGE(scip, SCIPvarGetUbGlobal(vars[i]), 1.0) ||
++         REALABS(vals[i][0] - coeff) > tol )
++      {
++         recognized = FALSE;
++         break;
++      }
++      r = rows[i][0];
++      c = cols[i][0];
++      idx = SCIPvarGetProbindex(vars[i]);
++      if ( r < 0 || r >= blocksize || c < 0 || c >= r || idx < 0 || idx >= totalvars )
++      {
++         recognized = FALSE;
++         break;
++      }
++      pos = r * (r - 1) / 2 + c;
++      if ( seen[pos] || seenvars[idx] )
++      {
++         recognized = FALSE;
++         break;
++      }
++      seen[pos] = TRUE;
++      seenvars[idx] = TRUE;
++   }
++
++   /* A sufficient PSD certificate for the stored affine coefficients is
++    * M = delta I + a (X - J/k) + (a/k + b) J, where X is a binary
++    * co-membership matrix, delta=d-b-a, and b is the off-diagonal constant.
++    * Do not treat an approximately recognized block as exactly PSD: rounded
++    * input coefficients can make otherwise ideal partitions indefinite. */
++   SCIP_CALL( SCIPgetBoolParam(scip, "heuristics/sdpgramround/certify", &certify) );
++   SCIP_CALL( SCIPgetBoolParam(scip, "heuristics/sdpgramround/candidatecert", &candidatecert) );
++   sourcegramcert = FALSE;
++   sourceuniform = FALSE;
++   if ( recognized && certify )
++   {
++      SCIP_Real sourcea = vals[0][0];
++      sourceuniform = SCIPconsSdpHasSourceGram(cons, 0, sourcea, diag, offdiag);
++      for (i = 0; i < nvars && sourceuniform; ++i)
++         if ( vals[i][0] != sourcea )
++            sourceuniform = FALSE;
++      for (i = 0; i < blocksize && sourceuniform; ++i)
++         for (j = 0; j < blocksize; ++j)
++            if ( -constmat[i * blocksize + j] != (i == j ? diag : offdiag) )
++            {
++               sourceuniform = FALSE;
++               break;
++            }
++      sourcegramcert = sourceuniform && SCIPconsSdpHasSourceGram(cons, ngroups, sourcea, diag, offdiag);
++      if ( ! sourceuniform || (! sourcegramcert && ! SCIPconsSdpGetSourceExact(cons)) )
++         recognized = FALSE;
++   }
++   if ( recognized && certify && ! sourcegramcert )
++   {
++      SCIP_Real a = vals[0][0];
++      SCIP_Bool deltaok;
++      SCIP_Bool centeredok;
++
++      SCIP_CALL( gramUniformCertificate(scip, diag, offdiag, a, ngroups, &deltaok, &centeredok) );
++      if ( a <= 0.0 || ! deltaok )
++         recognized = FALSE;
++      if ( recognized && ! centeredok )
++      {
++         if ( ! candidatecert )
++            recognized = FALSE;
++         else
++         {
++            certificate.required = TRUE;
++            certificate.n = blocksize;
++            certificate.k = ngroups;
++            certificate.diag = diag;
++            certificate.a = a;
++            certificate.b = offdiag;
++         }
++      }
++      for (i = 0; i < nvars && recognized; ++i)
++         if ( vals[i][0] != a )
++            recognized = FALSE;
++      for (i = 0; i < blocksize && recognized; ++i)
++         for (j = 0; j < blocksize; ++j)
++            if ( -constmat[i * blocksize + j] != (i == j ? diag : offdiag) )
++            {
++               recognized = FALSE;
++               break;
++            }
++   }
++
++   if ( recognized )
++   {
++      *result = SCIP_DIDNOTFIND;
++      SCIP_CALL( SCIPgetBoolParam(scip, "heuristics/sdpgramround/improve", &improve) );
++      SCIP_CALL( SCIPgetBoolParam(scip, "heuristics/sdpgramround/relocate", &relocate) );
++      SCIP_CALL( SCIPgetIntParam(scip, "heuristics/sdpgramround/rounds", &rounds) );
++      if ( improve || relocate )
++      {
++         BMSclearMemoryArray(weights, blocksize * blocksize);
++         for (i = 0; i < nvars; ++i)
++         {
++            int r = rows[i][0];
++            int c = cols[i][0];
++            weights[r * blocksize + c] = SCIPvarGetObj(vars[i]);
++            weights[c * blocksize + r] = SCIPvarGetObj(vars[i]);
++         }
++      }
++      SCIP_CALL( SCIPcreateRandom(scip, &randnumgen, SCIPinitializeRandomSeed(scip, DEFAULT_RANDSEED), TRUE) );
++      starttime = SCIPgetSolvingTime(scip);
++      for (trial = 0; trial < rounds && ! SCIPisStopped(scip); ++trial)
++      {
++         int pos = 0;
++
++         if ( trial > 0 && SCIPgetSolvingTime(scip) - starttime >= GRAM_MAXTIME )
++            break;
++         for (i = 0; i < blocksize; ++i)
++            order[i] = i;
++         SCIPrandomPermuteIntArray(randnumgen, order, 0, blocksize);
++         for (i = 0; i < ngroups; ++i)
++         {
++            int groupsize = blocksize / ngroups + (i < blocksize % ngroups);
++            for (j = 0; j < groupsize; ++j)
++               labels[order[pos++]] = i;
++         }
++         assert( pos == blocksize );
++
++         /* Swapping two labels preserves group sizes and the Gram structure.
++          * This is only an objective-guided candidate refinement; other
++          * constraints are checked on the completed solution below. */
++         if ( improve )
++         {
++            int swaps;
++            for (swaps = 0; swaps < GRAM_MAXSWAPS && ! SCIPisStopped(scip); ++swaps)
++            {
++               SCIP_Real bestdelta = 0.0;
++               int bestu = -1;
++               int bestv = -1;
++               int u;
++               int v;
++
++               if ( SCIPgetSolvingTime(scip) - starttime >= GRAM_MAXTIME )
++                  break;
++               for (u = 0; u < blocksize; ++u)
++                  for (v = u + 1; v < blocksize; ++v)
++                  {
++                     SCIP_Real delta = 0.0;
++                     int w;
++                     if ( labels[u] == labels[v] )
++                        continue;
++                     for (w = 0; w < blocksize; ++w)
++                     {
++                        int sign;
++                        if ( w == u || w == v )
++                           continue;
++                        sign = (labels[w] == labels[v]) - (labels[w] == labels[u]);
++                        delta += sign * (weights[u * blocksize + w] - weights[v * blocksize + w]);
++                     }
++                     if ( delta < bestdelta - 1e-9 )
++                     {
++                        bestdelta = delta;
++                        bestu = u;
++                        bestv = v;
++                     }
++                  }
++               if ( bestu < 0 )
++                  break;
++               j = labels[bestu];
++               labels[bestu] = labels[bestv];
++               labels[bestv] = j;
++            }
++         }
++         SCIP_CALL( tryGramLabels(scip, heur, vars, rows, cols, labels, nvars, &certificate, result) );
++
++         /* Some models admit unbalanced groups.  Try improving single-vertex
++          * relocations only after checking the balanced candidate, so an
++          * unrelated balance constraint can never discard that candidate. */
++         if ( relocate && ! SCIPisStopped(scip) )
++         {
++            int moves;
++            for (moves = 0; moves < GRAM_MAXSWAPS && ! SCIPisStopped(scip); ++moves)
++            {
++               SCIP_Real bestdelta = 0.0;
++               int bestu = -1;
++               int bestgroup = -1;
++               int u;
++               int group;
++
++               if ( SCIPgetSolvingTime(scip) - starttime >= GRAM_MAXTIME )
++                  break;
++               for (u = 0; u < blocksize; ++u)
++                  for (group = 0; group < ngroups; ++group)
++                  {
++                     SCIP_Real delta = 0.0;
++                     int w;
++                     if ( group == labels[u] )
++                        continue;
++                     for (w = 0; w < blocksize; ++w)
++                     {
++                        int sign;
++                        if ( w == u )
++                           continue;
++                        sign = (labels[w] == group) - (labels[w] == labels[u]);
++                        delta += sign * weights[u * blocksize + w];
++                     }
++                     if ( delta < bestdelta - 1e-9 )
++                     {
++                        bestdelta = delta;
++                        bestu = u;
++                        bestgroup = group;
++                     }
++                  }
++               if ( bestu < 0 )
++                  break;
++               labels[bestu] = bestgroup;
++               /* Intermediate assignments can satisfy unrelated constraints
++                * even if a later objective-improving move violates them. */
++               SCIP_CALL( tryGramLabels(scip, heur, vars, rows, cols, labels, nvars, &certificate, result) );
++            }
++         }
++      }
++      SCIPfreeRandom(scip, &randnumgen);
++   }
++
++   SCIPfreeBufferArray(scip, &weights);
++   SCIPfreeBufferArray(scip, &labels);
++   SCIPfreeBufferArray(scip, &order);
++   SCIPfreeBufferArray(scip, &seenvars);
++   SCIPfreeBufferArray(scip, &seen);
++   SCIPfreeBufferArray(scip, &constmat);
++   SCIPfreeBufferArray(scip, &constvals);
++   SCIPfreeBufferArray(scip, &constrows);
++   SCIPfreeBufferArray(scip, &constcols);
++   SCIPfreeBufferArray(scip, &vals);
++   SCIPfreeBufferArray(scip, &rows);
++   SCIPfreeBufferArray(scip, &cols);
++   SCIPfreeBufferArray(scip, &varnnz);
++   SCIPfreeBufferArray(scip, &vars);
++   return SCIP_OKAY;
++}
++
++/** Find a recognizable Gram block and check candidates against the entire model. */
++static
++SCIP_DECL_HEUREXEC(heurExecSdpGramround)
++{  /*lint --e{715}*/
++   SCIP_CONSHDLR* conshdlr;
++   SCIP_CONS** conss;
++   SCIP_Real starttime;
++   SCIP_Bool multiblock;
++   int nconss;
++   int c;
++
++   *result = SCIP_DIDNOTRUN;
++   if ( nodeinfeasible || SCIPgetSubscipDepth(scip) > 0 )
++      return SCIP_OKAY;
++   conshdlr = SCIPfindConshdlr(scip, "SDP");
++   if ( conshdlr == NULL )
++      return SCIP_OKAY;
++   nconss = SCIPconshdlrGetNConss(conshdlr);
++   if ( nconss == 0 )
++      return SCIP_OKAY;
++   SCIP_CALL( SCIPgetBoolParam(scip, "heuristics/sdpgramround/multiblock", &multiblock) );
++   if ( nconss != 1 && ! multiblock )
++      return SCIP_OKAY;
++
++   conss = SCIPconshdlrGetConss(conshdlr);
++   starttime = SCIPgetSolvingTime(scip);
++   for (c = 0; c < nconss && ! SCIPisStopped(scip); ++c)
++   {
++      SCIP_RESULT blockresult;
++      if ( c > 0 && SCIPgetSolvingTime(scip) - starttime >= GRAM_MAXTIME )
++         break;
++      SCIP_CALL( runGramround(scip, heur, conss[c], &blockresult) );
++      if ( blockresult == SCIP_FOUNDSOL )
++      {
++         *result = SCIP_FOUNDSOL;
++         break;
++      }
++      if ( blockresult == SCIP_DIDNOTFIND )
++         *result = SCIP_DIDNOTFIND;
++   }
++   return SCIP_OKAY;
++}
++
+ 
+ /*
+  * heuristic specific interface methods
+@@ -505,5 +1153,43 @@ SCIP_RETCODE SCIPincludeHeurSdpRand(
+          "Should randomized rounding be applied if we are solving LPs?",
+          &heurdata->runforlp, FALSE, DEFAULT_RUNFORLP, NULL, NULL) );
+ 
++   SCIP_CALL( SCIPaddIntParam(scip, "heuristics/sdprand/rootrounds",
++         "maximum independent randomized rounding attempts at the root",
++         &heurdata->rootrounds, FALSE, DEFAULT_ROOTROUNDS, 1, 1000, NULL, NULL) );
++   SCIP_CALL( SCIPaddRealParam(scip, "heuristics/sdprand/roottime",
++         "time budget in seconds for starting additional root rounding attempts",
++         &heurdata->roottime, FALSE, DEFAULT_ROOTTIME, 0.0, SCIP_REAL_MAX, NULL, NULL) );
++   SCIP_CALL( SCIPaddBoolParam(scip, "heuristics/sdprand/backtrack",
++         "try the opposite rounding direction after a probing propagation cutoff",
++         &heurdata->backtrack, FALSE, DEFAULT_BACKTRACK, NULL, NULL) );
++
++   /* This inexpensive candidate generator operates before presolving so its
++    * strict affine recognition is unaffected by aggregation. */
++   SCIP_CALL( SCIPincludeHeurBasic(scip, &heur, "sdpgramround",
++         "balanced candidate generation for centered co-membership Gram blocks",
++         'g', -1000000, 0, 0, -1, SCIP_HEURTIMING_BEFOREPRESOL, FALSE,
++         heurExecSdpGramround, NULL) );
++   SCIP_CALL( SCIPaddBoolParam(scip, "heuristics/sdpgramround/improve",
++         "improve Gram-rounding candidates with balanced objective-guided swaps",
++         NULL, FALSE, TRUE, NULL, NULL) );
++   SCIP_CALL( SCIPaddBoolParam(scip, "heuristics/sdpgramround/relocate",
++         "try objective-improving unbalanced groups after each balanced candidate",
++         NULL, FALSE, TRUE, NULL, NULL) );
++   SCIP_CALL( SCIPaddBoolParam(scip, "heuristics/sdpgramround/multiblock",
++         "try recognized Gram blocks when other SDP blocks also exist",
++         NULL, FALSE, FALSE, NULL, NULL) );
++   SCIP_CALL( SCIPaddBoolParam(scip, "heuristics/sdpgramround/zerofill",
++         "try zero values for variables outside the recognized Gram block",
++         NULL, FALSE, FALSE, NULL, NULL) );
++   SCIP_CALL( SCIPaddBoolParam(scip, "heuristics/sdpgramround/certify",
++         "require a sufficient PSD certificate for the recognized Gram block coefficients",
++         NULL, FALSE, TRUE, NULL, NULL) );
++   SCIP_CALL( SCIPaddBoolParam(scip, "heuristics/sdpgramround/candidatecert",
++         "allow individually certified group sizes when the uniform PSD certificate fails",
++         NULL, FALSE, TRUE, NULL, NULL) );
++   SCIP_CALL( SCIPaddIntParam(scip, "heuristics/sdpgramround/rounds",
++         "maximum number of balanced Gram-rounding candidates",
++         NULL, FALSE, GRAM_ROUNDS, 0, 1000, NULL, NULL) );
++
+    return SCIP_OKAY;
+ }
+diff --git a/src/scipsdp/reader_cbf.c b/src/scipsdp/reader_cbf.c
+index 9fb52ff..5d46162 100644
+--- a/src/scipsdp/reader_cbf.c
++++ b/src/scipsdp/reader_cbf.c
+@@ -66,6 +66,8 @@
+ /*---+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9----+----0----+----1----+----2*/
+ 
+ #include <assert.h>
++#include <ctype.h>
++#include <math.h>
+ #include <string.h>                      /* for strcmp */
+ 
+ #include "scipsdp/reader_cbf.h"
+@@ -75,6 +77,8 @@
+ #include "scip/cons_logicor.h"
+ #include "scip/cons_setppc.h"
+ #include "scip/cons_varbound.h"
++#include "scip/config.h"
++#include "scip/rational.h"
+ 
+ 
+ #define READER_NAME             "cbfreader"
+@@ -86,6 +90,7 @@
+ /* lengths of strings */
+ #define CBF_MAX_LINE  512       /* Last 3 chars reserved for '\r\n\0' */
+ #define CBF_MAX_NAME  512
++#define CBF_SOURCE_MAXGRAMSIZE 256  /**< must cover the Gram heuristic's maximum dimension */
+ 
+ /* used macros for reading names */
+ #define MACRO_STR_EXPAND(tok) #tok
+@@ -107,6 +112,12 @@ struct CBF_Data
+    SCIP_VAR****          createdpsdvars;     /**< array of psd variables created by the CBF reader */
+    SCIP_Bool             noorigsdpcons;      /**< Are there SDP constraints specified in the CBF file?  */
+    SCIP_Bool*            sdpblockrank1;      /**< rank-1 information for each SDP block (TRUE = should be rank 1) */
++   SCIP_Bool*            sdpsourceexact;     /**< every source coefficient is exactly representable, if known */
++   SCIP_Bool*            sdpsourceuniform;   /**< source block has uniform off-diagonal Gram coefficients */
++   SCIP_RATIONAL**       sdpsourcea;         /**< uniform nonconstant source coefficient */
++   SCIP_RATIONAL**       sdpsourcediag;      /**< uniform diagonal source constant */
++   SCIP_RATIONAL**       sdpsourceoff;       /**< uniform off-diagonal source constant */
++   SCIP_RATIONAL*        sourcerational;     /**< reusable scratch rational for source-coefficient checks */
+    int                   nsdpblocksrank1;    /**< number of SDP constraints/blocks that should be rank 1 */
+ 
+    int                   nvars;              /**< number of variables and length of createdvars-array */
+@@ -139,6 +150,193 @@ struct CBF_Data
+ 
+ typedef struct CBF_Data CBF_DATA;
+ 
++/** Parse a decimal source token exactly and report equality with its binary64 value.
++ *
++ * SCIP's rational scanner does not in general parse scientific notation as an
++ * exact decimal rational, so normalize it to a bounded plain-decimal token
++ * first. Unrecognized syntax only loses provenance; it never changes input. */
++static
++SCIP_Bool CBFreadSourceRational(
++   const char*           source,
++   SCIP_Real             value,
++   SCIP_RATIONAL*        rational,
++   SCIP_Bool*            exact
++   )
++{
++#if !defined(SCIP_WITH_BOOST)
++   /* SCIP's no-Boost rational implementation is a dummy, not exact arithmetic. */
++   (void)source;
++   (void)value;
++   (void)rational;
++   *exact = FALSE;
++   return FALSE;
++#else
++   char digits[CBF_MAX_LINE];
++   char normalized[3 * CBF_MAX_LINE + 8];
++   char* end;
++   int ndigits = 0;
++   int before = -1;
++   int exponent = 0;
++   int expsign = 1;
++   int point;
++   int out = 0;
++   int i;
++   SCIP_Bool negative = FALSE;
++
++   *exact = FALSE;
++   if ( ! isfinite(value) || rational == NULL )
++      return FALSE;
++   while ( isspace((unsigned char)*source) )
++      ++source;
++   if ( *source == '+' || *source == '-' )
++   {
++      negative = (*source == '-');
++      ++source;
++   }
++   while ( isdigit((unsigned char)*source) || *source == '.' )
++   {
++      if ( *source == '.' )
++      {
++         if ( before >= 0 )
++            return FALSE;
++         before = ndigits;
++      }
++      else
++      {
++         if ( ndigits >= CBF_MAX_LINE - 1 )
++            return FALSE;
++         digits[ndigits++] = *source;
++      }
++      ++source;
++   }
++   if ( ndigits == 0 )
++      return FALSE;
++   if ( before < 0 )
++      before = ndigits;
++   if ( *source == 'e' || *source == 'E' )
++   {
++      ++source;
++      if ( *source == '+' || *source == '-' )
++      {
++         expsign = *source == '-' ? -1 : 1;
++         ++source;
++      }
++      if ( ! isdigit((unsigned char)*source) )
++         return FALSE;
++      while ( isdigit((unsigned char)*source) )
++      {
++         exponent = 10 * exponent + (*source++ - '0');
++         if ( exponent > CBF_MAX_LINE )
++            return FALSE;
++      }
++   }
++   if ( *source != '\0' && ! isspace((unsigned char)*source) )
++      return FALSE;
++   point = before + expsign * exponent;
++   if ( negative )
++      normalized[out++] = '-';
++   if ( point <= 0 )
++   {
++      normalized[out++] = '0';
++      normalized[out++] = '.';
++      for (i = 0; i < -point; ++i)
++         normalized[out++] = '0';
++      for (i = 0; i < ndigits; ++i)
++         normalized[out++] = digits[i];
++   }
++   else
++   {
++      for (i = 0; i < ndigits; ++i)
++      {
++         if ( i == point )
++            normalized[out++] = '.';
++         normalized[out++] = digits[i];
++      }
++      for (i = ndigits; i < point; ++i)
++         normalized[out++] = '0';
++   }
++   assert( out < (int)sizeof(normalized) );
++   normalized[out] = '\0';
++   if ( ! SCIPstrToRationalValue(normalized, rational, &end) || end == NULL || *end != '\0' ||
++      SCIPrationalIsAbsInfinity(rational) )
++      return FALSE;
++   *exact = SCIPrationalIsEQReal(rational, value);
++   return TRUE;
++#endif
++}
++
++/** Record a uniform source coefficient, disabling the claim if values differ. */
++static
++SCIP_RETCODE CBFrememberSourceValue(
++   SCIP_RATIONAL**       stored,
++   SCIP_RATIONAL*        value,
++   SCIP_Bool*            uniform
++   )
++{
++   if ( *stored == NULL )
++   {
++      SCIP_CALL( SCIPrationalCreate(stored) );
++      SCIPrationalSetRational(*stored, value);
++   }
++   else if ( ! SCIPrationalIsEQ(*stored, value) )
++      *uniform = FALSE;
++   return SCIP_OKAY;
++}
++
++/** Compute a sufficient uniform Gram certificate from exact source rationals. */
++static
++SCIP_RETCODE CBFsourceGramGroupCount(
++   CBF_DATA*             data,
++   int                   block,
++   int*                  groupcount
++   )
++{
++   SCIP_RATIONAL* delta;
++   SCIP_RATIONAL* centered;
++   SCIP_Real d;
++   SCIP_Real b;
++   SCIP_Real kval;
++   SCIP_RETCODE retcode;
++   int k;
++
++   *groupcount = 0;
++   if ( ! data->sdpsourceuniform[block] || data->sdpsourcea[block] == NULL ||
++      data->sdpsourcediag[block] == NULL || data->sdpsourceoff[block] == NULL ||
++      ! SCIPrationalIsPositive(data->sdpsourcea[block]) ||
++      ! SCIPrationalIsPositive(data->sdpsourcediag[block]) ||
++      ! SCIPrationalIsNegative(data->sdpsourceoff[block]) )
++      return SCIP_OKAY;
++   d = SCIPrationalGetReal(data->sdpsourcediag[block]);
++   b = SCIPrationalGetReal(data->sdpsourceoff[block]);
++   if ( ! isfinite(d) || ! isfinite(b) || b >= 0.0 )
++      return SCIP_OKAY;
++   kval = 1.0 - d / b;
++   if ( ! isfinite(kval) || kval < 1.5 || kval > data->sdpblocksizes[block] + 0.5 )
++      return SCIP_OKAY;
++   k = (int)(kval + 0.5);
++   if ( k < 2 || k > data->sdpblocksizes[block] || fabs(kval - k) > 1e-5 )
++      return SCIP_OKAY;
++
++   SCIP_CALL( SCIPrationalCreate(&delta) );
++   retcode = SCIPrationalCreate(&centered);
++   if ( retcode != SCIP_OKAY )
++   {
++      SCIPrationalFree(&delta);
++      return retcode;
++   }
++   SCIPrationalSetRational(delta, data->sdpsourcediag[block]);
++   SCIPrationalDiff(delta, delta, data->sdpsourceoff[block]);
++   SCIPrationalDiff(delta, delta, data->sdpsourcea[block]);
++   SCIPrationalSetRational(centered, data->sdpsourcea[block]);
++   SCIPrationalAddProdReal(centered, data->sdpsourceoff[block], (SCIP_Real)k);
++   if ( ! SCIPrationalIsAbsInfinity(delta) && ! SCIPrationalIsAbsInfinity(centered) &&
++      ! SCIPrationalIsNegative(delta) && ! SCIPrationalIsNegative(centered) )
++      *groupcount = k;
++   SCIPrationalFree(&centered);
++   SCIPrationalFree(&delta);
++   return SCIP_OKAY;
++}
++
+ 
+ /*
+  * Local methods
+@@ -159,6 +357,28 @@ SCIP_RETCODE CBFfreeData(
+    assert( scip != NULL );
+    assert( data != NULL );
+ 
++   for (b = 0; b < data->nsdpblocks; ++b)
++   {
++      if ( data->sdpsourcea != NULL && data->sdpsourcea[b] != NULL )
++         SCIPrationalFree(&data->sdpsourcea[b]);
++      if ( data->sdpsourcediag != NULL && data->sdpsourcediag[b] != NULL )
++         SCIPrationalFree(&data->sdpsourcediag[b]);
++      if ( data->sdpsourceoff != NULL && data->sdpsourceoff[b] != NULL )
++         SCIPrationalFree(&data->sdpsourceoff[b]);
++   }
++   if ( data->sdpsourceoff != NULL )
++      SCIPfreeBlockMemoryArray(scip, &data->sdpsourceoff, data->nsdpblocks);
++   if ( data->sdpsourcediag != NULL )
++      SCIPfreeBlockMemoryArray(scip, &data->sdpsourcediag, data->nsdpblocks);
++   if ( data->sdpsourcea != NULL )
++      SCIPfreeBlockMemoryArray(scip, &data->sdpsourcea, data->nsdpblocks);
++   if ( data->sdpsourceuniform != NULL )
++      SCIPfreeBlockMemoryArray(scip, &data->sdpsourceuniform, data->nsdpblocks);
++   if ( data->sdpsourceexact != NULL )
++      SCIPfreeBlockMemoryArray(scip, &data->sdpsourceexact, data->nsdpblocks);
++   if ( data->sourcerational != NULL )
++      SCIPrationalFree(&data->sourcerational);
++
+    /* we only allocated memory for the const blocks if there were any nonzeros */
+    if ( data->constnnonz > 0 )
+    {
+@@ -979,6 +1199,16 @@ SCIP_RETCODE CBFreadPsdCon(
+    data->noorigsdpcons = FALSE;
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &(data->sdpblocksizes), data->nsdpblocks) );
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &(data->sdpblockrank1), data->nsdpblocks) );
++   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &(data->sdpsourceexact), data->nsdpblocks) );
++   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &(data->sdpsourceuniform), data->nsdpblocks) );
++   SCIP_CALL( SCIPallocClearBlockMemoryArray(scip, &(data->sdpsourcea), data->nsdpblocks) );
++   SCIP_CALL( SCIPallocClearBlockMemoryArray(scip, &(data->sdpsourcediag), data->nsdpblocks) );
++   SCIP_CALL( SCIPallocClearBlockMemoryArray(scip, &(data->sdpsourceoff), data->nsdpblocks) );
++   for (b = 0; b < data->nsdpblocks; ++b)
++   {
++      data->sdpsourceexact[b] = b < ncbfsdpblocks;
++      data->sdpsourceuniform[b] = b < ncbfsdpblocks;
++   }
+ 
+    for (b = 0; b < ncbfsdpblocks; b++)
+    {
+@@ -997,6 +1227,12 @@ SCIP_RETCODE CBFreadPsdCon(
+          return SCIP_READERROR; /*lint !e527*/
+       }
+ 
++      if ( data->sdpblocksizes[b] < 2 || data->sdpblocksizes[b] > CBF_SOURCE_MAXGRAMSIZE )
++      {
++         data->sdpsourceexact[b] = FALSE;
++         data->sdpsourceuniform[b] = FALSE;
++      }
++
+       /* initialize rank-1 information to FALSE, will eventually be changed in PSDCONRANK1 */
+       data->sdpblockrank1[b] = FALSE;
+    }
+@@ -1764,6 +2000,7 @@ SCIP_RETCODE CBFreadHcoord(
+    int ncbfsdpblocks;
+    int nauxnonz = 0;            /* number of nonzeros in each auxiliary sdp block for reformulating matrix variables using
+                                  * scalar variables */
++   int valuepos;
+ 
+    assert( scip != NULL );
+    assert( data != NULL );
+@@ -1805,6 +2042,19 @@ SCIP_RETCODE CBFreadHcoord(
+    }
+    assert( data->nvars >= 0 );
+ 
++   /* Provenance is currently consumed only by the bounded Gram recognizer.
++    * Avoid exact arithmetic on blocks that cannot possibly match it. */
++   if ( data->sdpsourceexact != NULL )
++      for (b = 0; b < data->nsdpblocks; ++b)
++      {
++         int size = data->sdpblocksizes[b];
++         if ( size < 2 || size > CBF_SOURCE_MAXGRAMSIZE || size * (size - 1) / 2 > data->nvars )
++         {
++            data->sdpsourceexact[b] = FALSE;
++            data->sdpsourceuniform[b] = FALSE;
++         }
++      }
++
+    /* get number of sdp blocks specified by PSDCON (without auxiliary sdp blocks for reformulating matrix variables
+     * using scalar variables), save number of nonzeros needed for the auxiliary sdp blocks in nauxnonz */
+    if ( data->npsdvars > 0 )
+@@ -1845,7 +2095,8 @@ SCIP_RETCODE CBFreadHcoord(
+    {
+       SCIP_CALL( CBFfgets(scip, data, pfile, linecount, TRUE) );
+ 
+-      if ( sscanf(data->linebuffer, "%i %i %i %i %lf", &b, &v, &row, &col, &val) != 5 )
++      valuepos = -1;
++      if ( sscanf(data->linebuffer, "%i %i %i %i %n%lf", &b, &v, &row, &col, &valuepos, &val) != 5 )
+       {
+          SCIPerrorMessage("Could not read entry of HCOORD in line %" SCIP_LONGINT_FORMAT ".\n", *linecount);
+          goto TERMINATE;
+@@ -1884,6 +2135,31 @@ SCIP_RETCODE CBFreadHcoord(
+          goto TERMINATE;
+       }
+ 
++      if ( data->sdpsourceexact != NULL && (data->sdpsourceexact[b] || data->sdpsourceuniform[b]) )
++      {
++         SCIP_Bool exact = FALSE;
++         SCIP_Bool parsed = valuepos >= 0 && CBFreadSourceRational(data->linebuffer + valuepos, val,
++               data->sourcerational, &exact);
++         if ( ! parsed || (val != 0.0 && SCIPisZero(scip, val)) || (val == 0.0 && ! exact) )
++         {
++            data->sdpsourceexact[b] = FALSE;
++            data->sdpsourceuniform[b] = FALSE;
++         }
++         else
++         {
++            if ( ! exact )
++               data->sdpsourceexact[b] = FALSE;
++            if ( data->sdpsourceuniform[b] && val != 0.0 )
++            {
++               if ( row == col )
++                  data->sdpsourceuniform[b] = FALSE;
++               else
++                  SCIP_CALL( CBFrememberSourceValue(&data->sdpsourcea[b], data->sourcerational,
++                        &data->sdpsourceuniform[b]) );
++            }
++         }
++      }
++
+       if ( readerdata->removesmallval && SCIPisZero(scip, val) )
+       {
+          /* assume that coefficient of exactly 0 is no problem */
+@@ -2068,6 +2344,7 @@ SCIP_RETCODE CBFreadDcoord(
+    int i;
+    int row;
+    int col;
++   int valuepos;
+ 
+    assert( scip != NULL );
+    assert( data != NULL );
+@@ -2130,7 +2407,8 @@ SCIP_RETCODE CBFreadDcoord(
+    for (i = 0; i < constnnonz; i++)
+    {
+       SCIP_CALL( CBFfgets(scip, data, pfile, linecount, TRUE) );
+-      if ( sscanf(data->linebuffer, "%i %i %i %lf", &b, &row, &col, &val) != 4 )
++      valuepos = -1;
++      if ( sscanf(data->linebuffer, "%i %i %i %n%lf", &b, &row, &col, &valuepos, &val) != 4 )
+       {
+          SCIPerrorMessage("Could not read entry of DCOORD in line %" SCIP_LONGINT_FORMAT ".\n", *linecount);
+          SCIP_CALL( CBFfreeData(scip, pfile, data) );
+@@ -2168,6 +2446,26 @@ SCIP_RETCODE CBFreadDcoord(
+          return SCIP_READERROR; /*lint !e527*/
+       }
+ 
++      if ( data->sdpsourceexact != NULL && (data->sdpsourceexact[b] || data->sdpsourceuniform[b]) )
++      {
++         SCIP_Bool exact = FALSE;
++         SCIP_Bool parsed = valuepos >= 0 && CBFreadSourceRational(data->linebuffer + valuepos, val,
++               data->sourcerational, &exact);
++         if ( ! parsed || (val != 0.0 && SCIPisZero(scip, val)) || (val == 0.0 && ! exact) )
++         {
++            data->sdpsourceexact[b] = FALSE;
++            data->sdpsourceuniform[b] = FALSE;
++         }
++         else
++         {
++            if ( ! exact )
++               data->sdpsourceexact[b] = FALSE;
++            if ( data->sdpsourceuniform[b] )
++               SCIP_CALL( CBFrememberSourceValue(row == col ? &data->sdpsourcediag[b] : &data->sdpsourceoff[b],
++                     data->sourcerational, &data->sdpsourceuniform[b]) );
++         }
++      }
++
+       if ( readerdata->removesmallval && SCIPisZero(scip, val) )
+       {
+          /* assume that coefficient of exactly 0 is no problem */
+@@ -2264,6 +2562,12 @@ SCIP_DECL_READERREAD(readerReadCbf)
+    data->psdvarsizes = NULL;
+    data->psdvarrank1 = NULL;
+    data->sdpblockrank1 = NULL;
++   data->sdpsourceexact = NULL;
++   data->sdpsourceuniform = NULL;
++   data->sdpsourcea = NULL;
++   data->sdpsourcediag = NULL;
++   data->sdpsourceoff = NULL;
++   data->sourcerational = NULL;
+    data->sdpblocksizes = NULL;
+    data->sdpnblocknonz = NULL;
+    data->sdpnblockvars = NULL;
+@@ -2280,6 +2584,10 @@ SCIP_DECL_READERREAD(readerReadCbf)
+    data->sdpconstcol = NULL;
+    data->sdpconstval = NULL;
+ 
++#ifdef SCIP_WITH_BOOST
++   SCIP_CALL( SCIPrationalCreate(&data->sourcerational) );
++#endif
++
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &data->linebuffer, CBF_MAX_LINE) );
+    SCIP_CALL( SCIPallocBlockMemoryArray(scip, &data->namebuffer, CBF_MAX_NAME) );
+ 
+@@ -2599,6 +2907,62 @@ SCIP_DECL_READERREAD(readerReadCbf)
+          }
+       }
+ 
++      /* The constructor sorts and may remove duplicate coordinates.  Even
++       * when the binary values agree, retain no exact-source claim if the
++       * original coordinate list was changed. */
++      if ( data->sdpsourceexact != NULL && (data->sdpsourceexact[b] || data->sdpsourceuniform[b]) )
++      {
++         int v;
++         int i;
++         for (v = 0; v < data->sdpnblockvars[b] &&
++            (data->sdpsourceexact[b] || data->sdpsourceuniform[b]); ++v)
++            for (i = 1; i < data->nvarnonz[b][v]; ++i)
++               if ( data->rowpointer[b][v][i] == data->rowpointer[b][v][i - 1] &&
++                  data->colpointer[b][v][i] == data->colpointer[b][v][i - 1] )
++               {
++                  data->sdpsourceexact[b] = FALSE;
++                  data->sdpsourceuniform[b] = FALSE;
++                  break;
++               }
++         if ( data->sdpconstnblocknonz != NULL )
++            for (i = 1; i < data->sdpconstnblocknonz[b] &&
++               (data->sdpsourceexact[b] || data->sdpsourceuniform[b]); ++i)
++               if ( data->sdpconstrow[b][i] == data->sdpconstrow[b][i - 1] &&
++                  data->sdpconstcol[b][i] == data->sdpconstcol[b][i - 1] )
++               {
++                  data->sdpsourceexact[b] = FALSE;
++                  data->sdpsourceuniform[b] = FALSE;
++               }
++         SCIPconsSdpSetSourceExact(sdpcons, data->sdpsourceexact[b]);
++         if ( data->sdpsourceuniform[b] )
++         {
++            int sourcegramk;
++            SCIP_CALL( CBFsourceGramGroupCount(data, b, &sourcegramk) );
++            if ( data->sdpnblocknonz[b] > 0 && data->sdpconstnblocknonz != NULL )
++            {
++               SCIP_Real diag = 0.0;
++               SCIP_Real offdiag = 0.0;
++               SCIP_Bool founddiag = FALSE;
++               SCIP_Bool foundoffdiag = FALSE;
++               for (i = 0; i < data->sdpconstnblocknonz[b]; ++i)
++               {
++                  if ( data->sdpconstrow[b][i] == data->sdpconstcol[b][i] )
++                  {
++                     diag = -data->sdpconstval[b][i];
++                     founddiag = TRUE;
++                  }
++                  else
++                  {
++                     offdiag = -data->sdpconstval[b][i];
++                     foundoffdiag = TRUE;
++                  }
++               }
++               if ( founddiag && foundoffdiag )
++                  SCIPconsSdpSetSourceGramK(sdpcons, sourcegramk, data->sdpval[b][0], diag, offdiag);
++            }
++         }
++      }
++
+ #ifdef SCIP_MORE_DEBUG
+       SCIP_CALL( SCIPprintCons(scip, sdpcons, NULL) );
+ #endif

@@ -1,0 +1,20 @@
+{
+  "agents": {
+    "captain-ahab": {
+      "last_fault_at": "2026-12-05T09:32:19.698229+00:00",
+      "pause_count": 18,
+      "paused_until": 1796463439.6981773,
+      "sandbox": "srt",
+      "state": "paused"
+    },
+    "captain-nemo": {
+      "last_fault_at": "2026-12-05T09:32:24.701117+00:00",
+      "pause_count": 18,
+      "paused_until": 1796463444.7010698,
+      "sandbox": "srt",
+      "state": "paused"
+    }
+  },
+  "schema_version": 1,
+  "updated_at": "2026-12-05T09:32:24Z"
+}

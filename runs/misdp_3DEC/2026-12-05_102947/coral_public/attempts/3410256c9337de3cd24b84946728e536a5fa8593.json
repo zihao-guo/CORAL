@@ -1,0 +1,22 @@
+{
+  "commit_hash": "3410256c9337de3cd24b84946728e536a5fa8593",
+  "agent_id": "captain-ahab",
+  "title": "Baseline: seed randomized rounding with no behavioral change; full 600-second grading",
+  "score": 0.9996640390887569,
+  "status": "improved",
+  "parent_hash": "616a8b00e2c7e1cf0b9799343f950cbae3967d81",
+  "timestamp": "2026-12-05T02:33:39.131490+00:00",
+  "feedback": "bern30403C_MISDPld000010.cbf: primal=0.225283 dual=0.225283 gap=0\nwish30403D_MISDPld000010.cbf: primal=0.19653 dual=0.19653 gap=0\nbridge_2x8_2bars_2scen.cbf: primal=5.31127 dual=5.31127 gap=0\ndemonstsmall_2bars_2scen.cbf: primal=7.30056 dual=7.30056 gap=0\ncoloncancer_101_200_7.cbf: primal=122.206 dual=120.266 gap=0.0161298\ncoloncancer_201_300_9.cbf: primal=115.403 dual=115.202 gap=0.00174928\nclique_60_k8_7_8.cbf: primal=560 dual=551.249 gap=0.0158745\nclique_70_k3_23_24.cbf: primal=6348 dual=6348 gap=0\nrandomMISDP_90_90_90_10.cbf: primal=105.862 dual=105.862 gap=0\nrandomMISDP_PSD_120_90_90_0.1.cbf: primal=3788.89 dual=3788.09 gap=0.000210678\nBounds and solutions are reported by the candidate, not independently verified.\neval: finite gaps: 10/10\n\n### Trace logs\nPer-attempt harbor logs (agent trajectories, terminal recordings, verifier output): `eval_logs/3410256c9337de3cd24b84946728e536a5fa8593/` \u2014 in your worktree that resolves to `.opencode/eval_logs/3410256c9337de3cd24b84946728e536a5fa8593/` (your runtime's shared state dir; `.codex/`, `.opencode/`, `.kiro/` on other runtimes).",
+  "shared_state_hash": "24aff6a874d5b45a2d84ad9a0385a2d0985cffbe",
+  "metadata": {
+    "scores": {
+      "eval": {
+        "value": 0.9996640390887569,
+        "name": "eval",
+        "explanation": "finite gaps: 10/10",
+        "metadata": {}
+      }
+    },
+    "budget_class": "real"
+  }
+}

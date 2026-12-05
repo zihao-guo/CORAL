@@ -6,10 +6,10 @@
 # The library is linked with -Wl,--wrap=exit; seasdpi_wrapexit.c maps exit() inside libdsdp to _exit(70).
 #
 # usage: build_seasdpi.sh [OUTPUT.so]      default output: ./libseasdpi.so
-# environment: SEASDPI_CONDA (default /home/zguo/miniconda/envs/evoscip: its libscip and SCIP headers), CC (default gcc)
+# environment: SEASDPI_CONDA (default /data/yiding/envs/scipsdp: its libscip and SCIP headers), CC (default gcc)
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-CONDA=${SEASDPI_CONDA:-/home/zguo/miniconda/envs/evoscip}
+CONDA=${SEASDPI_CONDA:-/data/yiding/envs/scipsdp}
 CC=${CC:-gcc}
 OUT=${1:-$HERE/libseasdpi.so}
 case $OUT in /*) ;; *) OUT=$PWD/$OUT ;; esac

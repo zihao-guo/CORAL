@@ -1,0 +1,1 @@
+coral start -c examples/misdp_3DEC/task.yaml run.session=local

@@ -169,7 +169,14 @@ def test_build_settings_reads_confined_to_run(tmp_path):
     # The agents/ parent grants every worktree — reading siblings' trees is
     # part of the shared-knowledge design; writes stay own-worktree-only.
     assert str((tmp_path / "agents").resolve()) in allow_read
-    assert str((tmp_path / "repo").resolve()) in allow_read
+    repo = str((tmp_path / "repo").resolve())
+    if sys.platform.startswith("linux"):
+        # bwrap: a read grant on repo/ would re-mount the writable repo/.git
+        # read-only; repo/.git stays readable through allowWrite.
+        assert repo not in allow_read
+        assert str((tmp_path / "repo" / ".git").resolve()) in fs["allowWrite"]
+    else:
+        assert repo in allow_read
     assert str((tmp_path / ".coral" / "public").resolve()) in allow_read
     assert str(Path.home() / ".claude") in allow_read
     assert str(Path.home() / ".claude.json") in allow_read

@@ -1,0 +1,13 @@
+diff --git a/src/scipsdp/heur_sdpinnerlp.c b/src/scipsdp/heur_sdpinnerlp.c
+index 5561ff6..f5a5d61 100644
+--- a/src/scipsdp/heur_sdpinnerlp.c
++++ b/src/scipsdp/heur_sdpinnerlp.c
+@@ -47,7 +47,7 @@
+  * feasible solution for the original problem. However, often the problem is infeasible or only provides a weak
+  * solution.
+  *
+- * We currently do not use the column generation aspect of the paper mentioned above.
++ * This implementation does not use the column generation aspect of the paper mentioned above.
+  */
+ 
+ /*---+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9----+----0----+----1----+----2*/

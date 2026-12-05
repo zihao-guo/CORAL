@@ -1,0 +1,23 @@
+{
+  "commit_hash": "36dee46627aa3ca1e4efa97e5678297b70a18493",
+  "agent_id": "captain-ahab",
+  "title": "structural attempt 2/3: require exact CBF coefficient provenance and a conservative Gram PSD certificate; optional extensions disabled",
+  "score": 0.9996378357370987,
+  "status": "regressed",
+  "parent_hash": "71c05c20c44670562c8d8a90667a84e6054a624b",
+  "timestamp": "2026-12-05T05:20:32.227907+00:00",
+  "feedback": "bern30403C_MISDPld000010.cbf: primal=0.225283 dual=0.225283 gap=0\nwish30403D_MISDPld000010.cbf: primal=0.19653 dual=0.19653 gap=0\nbridge_2x8_2bars_2scen.cbf: primal=5.31127 dual=5.31127 gap=0\ndemonstsmall_2bars_2scen.cbf: primal=7.30056 dual=7.30056 gap=0\ncoloncancer_101_200_7.cbf: primal=122.206 dual=120.245 gap=0.0163057\ncoloncancer_201_300_9.cbf: primal=115.403 dual=115.181 gap=0.00193156\nclique_60_k8_7_8.cbf: primal=560 dual=549.992 gap=0.0181971\nclique_70_k3_23_24.cbf: primal=6348 dual=6348 gap=0\nrandomMISDP_90_90_90_10.cbf: primal=105.862 dual=105.862 gap=0\nrandomMISDP_PSD_120_90_90_0.1.cbf: primal=3788.89 dual=3788.09 gap=0.000210678\nBounds and solutions are reported by the candidate, not independently verified.\neval: finite gaps: 10/10\n\n### Trace logs\nPer-attempt harbor logs (agent trajectories, terminal recordings, verifier output): `eval_logs/36dee46627aa3ca1e4efa97e5678297b70a18493/` \u2014 in your worktree that resolves to `.opencode/eval_logs/36dee46627aa3ca1e4efa97e5678297b70a18493/` (your runtime's shared state dir; `.codex/`, `.opencode/`, `.kiro/` on other runtimes).",
+  "shared_state_hash": "55d76c8a590b5f4cf0907508616898e9decb1acd",
+  "parent_shared_state_hash": "9b4f17bf8256718f463032ff66b66307c2798a5a",
+  "metadata": {
+    "scores": {
+      "eval": {
+        "value": 0.9996378357370987,
+        "name": "eval",
+        "explanation": "finite gaps: 10/10",
+        "metadata": {}
+      }
+    },
+    "budget_class": "real"
+  }
+}

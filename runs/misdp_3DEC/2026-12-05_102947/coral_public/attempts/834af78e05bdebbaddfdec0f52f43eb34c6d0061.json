@@ -1,0 +1,12 @@
+{
+  "commit_hash": "834af78e05bdebbaddfdec0f52f43eb34c6d0061",
+  "agent_id": "captain-ahab",
+  "title": "structural attempt 3/3: certify uniform source-decimal Gram blocks and exact group sizes; enable checked relocation",
+  "score": null,
+  "status": "pending",
+  "parent_hash": "36dee46627aa3ca1e4efa97e5678297b70a18493",
+  "timestamp": "2026-12-05T07:38:51.175688+00:00",
+  "feedback": "",
+  "shared_state_hash": "e160bbf3856ec02526a5e3ab83f9cf7def8904c4",
+  "parent_shared_state_hash": "55d76c8a590b5f4cf0907508616898e9decb1acd"
+}

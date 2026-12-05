@@ -16,7 +16,7 @@ Build:   sh build_seasdpi.sh [OUT.so]          (about 3 s; the output is reprodu
   gcc -O3 -DNDEBUG -fPIC -std=gnu99 (SCIP-SDP's own flags, LAPACKLONG off, no OPENBLAS / ARPACK define) -I$SEASDPI_CONDA/include -Ivendor/dsdp/include -Ivendor
   link: -shared, vendor/dsdp/libdsdp.a, -L$SEASDPI_CONDA/lib -lscip, /usr/lib/x86_64-linux-gnu/libopenblas.so, -lm, -Wl,-z,defs,
         -Wl,-rpath,$SEASDPI_CONDA/lib, -Wl,--wrap=exit, -Wl,--build-id=none
-  SEASDPI_CONDA defaults to /home/zguo/miniconda/envs/evoscip (SCIP 10.1.0 headers and libscip.so.10.1; 25 SCIP and BMS symbols are used, no SCIP pointer).
+  SEASDPI_CONDA defaults to /data/yiding/envs/scipsdp (SCIP 10.1.0 headers and libscip.so.10.1; 25 SCIP and BMS symbols are used, no SCIP pointer).
   The RUNPATH names that directory; the library does not load if the environment is moved.  OpenBLAS is the system's 32-bit-integer
   libopenblasp-r0.3.20.so, the file the SCIP-SDP baseline used; it reads OPENBLAS_NUM_THREADS when it is mapped (the worker forces 1).
   Build host of the committed library: gcc 11.4.0 (Ubuntu 22.04); sha256(libscip.so.10.1.0) = 8aafa9356b104340ae8d4884c57b9b7f3676e7edda805f56387e9f2f5dff2065

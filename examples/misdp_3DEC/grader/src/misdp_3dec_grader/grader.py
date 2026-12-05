@@ -24,6 +24,8 @@ class Grader(TaskGrader):
                  "-DSCIP_DIR=" + a["scip_dir"],
                  "-DDSDP_INCLUDE_DIRS=" + a["dsdp_include"],
                  "-DDSDP_LIBRARY=" + a["dsdp_library"]]
+        if a.get("cmake_prefix_path"):
+            cmake.append("-DCMAKE_PREFIX_PATH=" + a["cmake_prefix_path"])
         for name, cmd in (("configure", cmake),
                           ("compile", ["cmake", "--build", str(build), "-j", str(a.get("build_jobs", 4))])):
             try:
