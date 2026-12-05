@@ -1,0 +1,57 @@
+SCIP version 10.1.0 [precision: 8 byte] [memory: block] [mode: optimized] [LP solver: SoPlex 8.1.0] [GitHash: c8e5737a84]
+Copyright (c) 2002-2026 Zuse Institute Berlin (ZIB)
+
+External libraries: 
+  SoPlex 8.1.0         Linear programming solver developed at Zuse Institute Berlin (soplex.zib.de) [GitHash: a0061053]
+  CppAD 20180000.0     Algorithmic Differentiation of C++ algorithms developed by B. Bell (github.com/coin-or/CppAD)
+  ZLIB 1.3.2           General purpose compression library by J. Gailly and M. Adler (zlib.net)
+  MPFR 4.2.2           GNU Multiple Precision Floating-Point Reliable Library (mpfr.org)
+  Boost 1.90.0         Boost C++ Libraries (boost.org)
+  TinyCThread 1.2      small portable implementation of the C11 threads API (tinycthread.github.io)
+  SCIP-SDP 4.4.0       Mixed Integer Semidefinite Programming Plugin for SCIP [GitHash: 540b093e-dirty] (www.opt.tu-darmstadt.de/scipsdp/)
+  GMP 6.3.0            GNU Multiple Precision Arithmetic Library developed by T. Granlund (gmplib.org)
+  ZIMPL 3.8.0          Zuse Institute Mathematical Programming Language developed by T. Koch (zimpl.zib.de)
+  AMPL/MP 4.0.4        AMPL .nl file reader library (github.com/ampl/mp)
+  PaPILO 3.0.2         parallel presolve for integer and linear optimization (github.com/scipopt/papilo) (built with TBB) [GitHash: 3f1ba692]
+  Nauty 2.8.8          Computing Graph Automorphism Groups by Brendan D. McKay (users.cecs.anu.edu.au/~bdm/nauty)
+  sassy 2.1            Symmetry preprocessor by Markus Anders (github.com/markusa4/sassy)
+  Ipopt 3.14.19        Interior Point Optimizer developed by A. Waechter et.al. (github.com/coin-or/Ipopt)
+  DSDP                 Dual-Scaling Interior Point SDP-Solver by S. Benson, Y. Ye, and X. Zhang (http://www.mcs.anl.gov/hs/software/DSDP/)
+
+user parameter file <scip.set> not found - using default parameters
+
+
+read problem </data/yiding/github/val_set/minKPartition/clique_70_k3_23_24.cbf>
+============
+
+original problem has 2415 variables (0 bin, 2415 int, 0 cont) and 4971 constraints
+   4970 constraints of type <linear>
+      1 constraints of type <SDP>
+Reading Time: 0.02
+limits/time = 600
+parallel/maxnthreads = 1
+
+LP Solver <SoPlex 8.1.0>: barrier convergence tolerance cannot be set -- tolerance of SCIP and LP solver may differ
+LP Solver <SoPlex 8.1.0>: fastmip setting not available -- SCIP parameter has no effect
+LP Solver <SoPlex 8.1.0>: number of threads settings not available -- SCIP parameter has no effect
+pressed CTRL-C 1 times (5 times for forcing termination)
+transformed problem has 2415 variables (0 bin, 2415 int, 0 cont) and 4971 constraints
+   4970 constraints of type <linear>
+      1 constraints of type <SDP>
+
+original problem has 16905 active (0.140817%) nonzeros and 16905 (0.140817%) check nonzeros
+
+presolving:
+presolving (0 rounds: 0 fast, 0 medium, 0 exhaustive):
+ 0 deleted vars, 0 deleted constraints, 0 added constraints, 0 tightened bounds, 0 added holes, 0 changed sides, 0 changed coefficients
+ 0 implications, 0 cliques, 0 implied integral variables (0 bin, 0 int, 0 cont)
+presolving was interrupted.
+Presolving Time: 0.00
+
+SCIP Status        : solving was interrupted [user interrupt]
+Solving Time (sec) : 0.48
+Solving Nodes      : 0
+Primal Bound       : +1.00000000000000e+20 (0 solutions)
+
+
+clique table cleanup detected 0 bound changes

@@ -1,0 +1,740 @@
+SCIP version 10.1.0 [precision: 8 byte] [memory: block] [mode: optimized] [LP solver: SoPlex 8.1.0] [GitHash: c8e5737a84]
+Copyright (c) 2002-2026 Zuse Institute Berlin (ZIB)
+
+External libraries: 
+  SoPlex 8.1.0         Linear programming solver developed at Zuse Institute Berlin (soplex.zib.de) [GitHash: a0061053]
+  CppAD 20180000.0     Algorithmic Differentiation of C++ algorithms developed by B. Bell (github.com/coin-or/CppAD)
+  ZLIB 1.3.2           General purpose compression library by J. Gailly and M. Adler (zlib.net)
+  MPFR 4.2.2           GNU Multiple Precision Floating-Point Reliable Library (mpfr.org)
+  Boost 1.90.0         Boost C++ Libraries (boost.org)
+  TinyCThread 1.2      small portable implementation of the C11 threads API (tinycthread.github.io)
+  SCIP-SDP 4.4.0       Mixed Integer Semidefinite Programming Plugin for SCIP [GitHash: 540b093e-dirty] (www.opt.tu-darmstadt.de/scipsdp/)
+  GMP 6.3.0            GNU Multiple Precision Arithmetic Library developed by T. Granlund (gmplib.org)
+  ZIMPL 3.8.0          Zuse Institute Mathematical Programming Language developed by T. Koch (zimpl.zib.de)
+  AMPL/MP 4.0.4        AMPL .nl file reader library (github.com/ampl/mp)
+  PaPILO 3.0.2         parallel presolve for integer and linear optimization (github.com/scipopt/papilo) (built with TBB) [GitHash: 3f1ba692]
+  Nauty 2.8.8          Computing Graph Automorphism Groups by Brendan D. McKay (users.cecs.anu.edu.au/~bdm/nauty)
+  sassy 2.1            Symmetry preprocessor by Markus Anders (github.com/markusa4/sassy)
+  Ipopt 3.14.19        Interior Point Optimizer developed by A. Waechter et.al. (github.com/coin-or/Ipopt)
+  DSDP                 Dual-Scaling Interior Point SDP-Solver by S. Benson, Y. Ye, and X. Zhang (http://www.mcs.anl.gov/hs/software/DSDP/)
+
+user parameter file <scip.set> not found - using default parameters
+
+
+read problem </data/yiding/github/val_set/TrussTopology/bridge_2x8_2bars_2scen.cbf>
+============
+
+original problem has 69 variables (0 bin, 68 int, 1 cont) and 172 constraints
+    171 constraints of type <linear>
+      1 constraints of type <SDP>
+Reading Time: 0.00
+limits/time = 600
+parallel/maxnthreads = 1
+
+LP Solver <SoPlex 8.1.0>: barrier convergence tolerance cannot be set -- tolerance of SCIP and LP solver may differ
+LP Solver <SoPlex 8.1.0>: fastmip setting not available -- SCIP parameter has no effect
+LP Solver <SoPlex 8.1.0>: number of threads settings not available -- SCIP parameter has no effect
+All matrices are positive semidefinite (minimial eigenvalue: -6.08109e-15).
+transformed problem has 69 variables (0 bin, 68 int, 1 cont) and 172 constraints
+    171 constraints of type <linear>
+      1 constraints of type <SDP>
+
+original problem has 274 active (2.30873%) nonzeros and 274 (2.30873%) check nonzeros
+
+presolving:
+(round 1, fast)       0 del vars, 137 del conss, 0 add conss, 137 chg bounds, 0 chg sides, 0 chg coeffs, 0 upgd conss, 0 impls, 34 clqs, 0 implints
+(round 2, fast)       1 del vars, 137 del conss, 0 add conss, 137 chg bounds, 0 chg sides, 0 chg coeffs, 0 upgd conss, 0 impls, 34 clqs, 0 implints
+(round 3, exhaustive) 1 del vars, 137 del conss, 0 add conss, 137 chg bounds, 0 chg sides, 0 chg coeffs, 34 upgd conss, 0 impls, 34 clqs, 0 implints
+Added 4 constraints for implications on SDP diagonals.
+(round 4, exhaustive) 1 del vars, 137 del conss, 4 add conss, 137 chg bounds, 0 chg sides, 0 chg coeffs, 34 upgd conss, 0 impls, 34 clqs, 0 implints
+(round 5, exhaustive) 1 del vars, 137 del conss, 4 add conss, 137 chg bounds, 0 chg sides, 0 chg coeffs, 38 upgd conss, 0 impls, 34 clqs, 0 implints
+Added 48 linear constraints based on variable bounds from 2 x 2 SDP-minors.
+(round 6, exhaustive) 1 del vars, 137 del conss, 52 add conss, 137 chg bounds, 0 chg sides, 0 chg coeffs, 38 upgd conss, 0 impls, 34 clqs, 0 implints
+(round 7, fast)       1 del vars, 181 del conss, 52 add conss, 137 chg bounds, 0 chg sides, 28 chg coeffs, 38 upgd conss, 0 impls, 34 clqs, 0 implints
+(round 8, exhaustive) 1 del vars, 181 del conss, 52 add conss, 137 chg bounds, 0 chg sides, 28 chg coeffs, 42 upgd conss, 0 impls, 34 clqs, 0 implints
+(round 9, fast)       1 del vars, 185 del conss, 52 add conss, 137 chg bounds, 0 chg sides, 28 chg coeffs, 42 upgd conss, 0 impls, 34 clqs, 0 implints
+   (0.0s) probing: 51/68 (75.0%) - 0 fixings, 0 aggregations, 0 implications, 0 bound changes
+   (0.0s) probing aborted: 50/50 successive totally useless probings
+   (0.0s) symmetry computation started: requiring (bin +, int +, cont +), (fixed: bin -, int -, cont -)
+   (0.0s) no symmetry present (symcode time: 0.00)
+Curvature for <t_x_0> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_1> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_2> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_3> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_4> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_5> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_6> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_7> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_8> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_9> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_10> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_11> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_12> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_13> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_14> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_15> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_16> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_17> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_18> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_19> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_20> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_21> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_22> (vartype: 0, bounds: [-0,1]) is 1.66533e-15.
+Curvature for <t_x_23> (vartype: 0, bounds: [-0,1]) is 2.94209e-15.
+Curvature for <t_x_24> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_25> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_26> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_27> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_28> (vartype: 0, bounds: [-0,1]) is 2.10942e-15.
+Curvature for <t_x_29> (vartype: 0, bounds: [-0,1]) is 5.55112e-16.
+Curvature for <t_x_30> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_31> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_32> (vartype: 0, bounds: [-0,1]) is 2.75609.
+Curvature for <t_x_33> (vartype: 0, bounds: [-0,1]) is 5.51217.
+Curvature for <t_x_34> (vartype: 0, bounds: [-0,1]) is 1.66533e-15.
+Curvature for <t_x_35> (vartype: 0, bounds: [-0,1]) is 2.94209e-15.
+Curvature for <t_x_36> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_37> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_38> (vartype: 0, bounds: [-0,1]) is 11.0243.
+Curvature for <t_x_39> (vartype: 0, bounds: [-0,1]) is 22.0487.
+Curvature for <t_x_40> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_41> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_42> (vartype: 0, bounds: [-0,1]) is 1.11022e-16.
+Curvature for <t_x_43> (vartype: 0, bounds: [-0,1]) is 1.11022e-16.
+Curvature for <t_x_44> (vartype: 0, bounds: [-0,1]) is 2.75609.
+Curvature for <t_x_45> (vartype: 0, bounds: [-0,1]) is 5.51217.
+Curvature for <t_x_46> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_47> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_48> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_49> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_50> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_51> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_52> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_53> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_54> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_55> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_56> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_57> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_58> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_59> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_60> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_61> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_62> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_63> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_64> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_65> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_66> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_x_67> (vartype: 0, bounds: [-0,1]) is 0.
+clique table cleanup detected 0 bound changes
+
+presolved problem has 164 active (6.18401%) nonzeros and 164 (6.18401%) check nonzeros
+
+presolving (10 rounds: 10 fast, 6 medium, 6 exhaustive):
+ 1 deleted vars, 185 deleted constraints, 52 added constraints, 137 tightened bounds, 0 added holes, 0 changed sides, 28 changed coefficients
+ 0 implications, 34 cliques, 0 implied integral variables (0 bin, 0 int, 0 cont)
+presolved problem has 68 variables (68 bin, 0 int, 0 cont) and 39 constraints
+     34 constraints of type <setppc>
+      4 constraints of type <logicor>
+      1 constraints of type <SDP>
+Presolving Time: 0.01
+SDP Solver <DSDP>: usepresolving parameter not available -- SCIP parameter has no effect.
+SDP Solver <DSDP>: usescaling parameter not available -- SCIP parameter has no effect.
+SDP Solver <DSDP>: scaleobj parameter not available -- SCIP parameter has no effect.
+SDP Solver <DSDP>: lambdastar setting not available -- SCIP parameter has no effect.
+
+Curvature for <t_t_x_67> (vartype: 0, bounds: [-0,1]) is 0.0309455.
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+p 0.0s|     1 |     0 |      0 |      - |   --   | vbounds|   0 |  68 |  40 |   0 |   0 |   0 | 0.000000e+00 | 7.959798e+00 |    Inf | unknown
+L 0.0s|     1 |     0 |     44 |   22.0 |   0.00%|    alns|   0 |  68 |  41 |  38 |   0 |   0 | 4.988868e+00 | 7.759798e+00 |  55.54%| unknown
+  0.1s|     1 |     2 |     88 |   22.0 |   0.00%|  2582k |   0 |  68 |  42 |  38 |   0 |   0 | 4.988868e+00 | 7.759798e+00 |  55.54%| unknown
+~ 1.6s|    81 |    82 |   4130 |   28.7 |   0.00%| sdprand|   8 |  68 | 112 |  38 |   0 |   0 | 5.086791e+00 | 5.411270e+00 |   6.38%| unknown
+  1.9s|   100 |   101 |   5178 |   28.3 |   0.00%|  3849k |   9 |  68 | 119 |  38 |   0 |   0 | 5.093832e+00 | 5.411270e+00 |   6.23%| unknown
+  4.1s|   200 |   197 |  11312 |   28.2 |   0.00%|  4214k |  13 |  68 | 132 |  38 |   0 |   0 | 5.112749e+00 | 5.411270e+00 |   5.84%| unknown
+Curvature for <t_t_x_63> (vartype: 0, bounds: [-0,1]) is 7.39041e-05.
+Curvature for <t_t_x_1> (vartype: 0, bounds: [-0,1]) is 0.00215861.
+Curvature for <t_t_x_62> (vartype: 0, bounds: [-0,1]) is 3.51425e-05.
+Curvature for <t_t_x_3> (vartype: 0, bounds: [-0,1]) is 0.646818.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 0.0595198.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 0.120055.
+Curvature for <t_t_x_57> (vartype: 0, bounds: [-0,1]) is 0.481291.
+Curvature for <t_t_x_51> (vartype: 0, bounds: [-0,1]) is 0.581895.
+Curvature for <t_t_x_8> (vartype: 0, bounds: [-0,1]) is 6.05072e-15.
+Curvature for <t_t_x_9> (vartype: 0, bounds: [-0,1]) is 9.60343e-15.
+Curvature for <t_t_x_49> (vartype: 0, bounds: [-0,1]) is 0.00199207.
+Curvature for <t_t_x_35> (vartype: 0, bounds: [-0,1]) is 9.39765.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 4.61268.
+Curvature for <t_t_x_13> (vartype: 0, bounds: [-0,1]) is 0.449477.
+Curvature for <t_t_x_33> (vartype: 0, bounds: [-0,1]) is 3.38728.
+Curvature for <t_t_x_32> (vartype: 0, bounds: [-0,1]) is 1.67334.
+Curvature for <t_t_x_29> (vartype: 0, bounds: [-0,1]) is 6.24693.
+Curvature for <t_t_x_28> (vartype: 0, bounds: [-0,1]) is 3.11205.
+Curvature for <t_t_x_25> (vartype: 0, bounds: [-0,1]) is 0.565477.
+Curvature for <t_t_x_19> (vartype: 0, bounds: [-0,1]) is 0.851887.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.280308.
+  6.3s|   300 |   289 |  17080 |   27.9 |   0.00%|  4271k |  14 |  68 | 118 |  38 |   0 |   0 | 5.121043e+00 | 5.411270e+00 |   5.67%| unknown
+Curvature for <t_t_x_63> (vartype: 0, bounds: [-0,1]) is 0.0197934.
+Curvature for <t_t_x_62> (vartype: 0, bounds: [-0,1]) is 0.00958634.
+Curvature for <t_t_x_43> (vartype: 0, bounds: [-0,1]) is 0.0626505.
+Curvature for <t_t_x_3> (vartype: 0, bounds: [-0,1]) is 0.769955.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 0.042896.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 0.0862929.
+Curvature for <t_t_x_6> (vartype: 0, bounds: [-0,1]) is 1.59872e-14.
+Curvature for <t_t_x_7> (vartype: 0, bounds: [-0,1]) is 4.77396e-15.
+Curvature for <t_t_x_42> (vartype: 0, bounds: [-0,1]) is 0.0305862.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 4.58211.
+Curvature for <t_t_x_32> (vartype: 0, bounds: [-0,1]) is 1.6629.
+Curvature for <t_t_x_29> (vartype: 0, bounds: [-0,1]) is 6.17165.
+Curvature for <t_t_x_28> (vartype: 0, bounds: [-0,1]) is 3.07445.
+Curvature for <t_t_x_25> (vartype: 0, bounds: [-0,1]) is 0.524659.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.260065.
+L 6.6s|   309 |   298 |  17578 |   27.9 |   0.00%|crossove|  15 |  68 | 118 |  38 |   0 |   0 | 5.121059e+00 | 5.411270e+00 |   5.67%| unknown
+~ 7.8s|   368 |   347 |  21369 |   27.8 |   0.00%| sdprand|  15 |  68 | 125 |  38 |   0 |   0 | 5.124285e+00 | 5.311270e+00 |   3.65%| unknown
+  8.6s|   400 |   371 |  24014 |   27.8 |   0.00%|  4820k |  16 |  68 | 126 |  38 |   0 |   0 | 5.125763e+00 | 5.311270e+00 |   3.62%| unknown
+ 11.3s|   500 |   449 |  32355 |   27.5 |   0.00%|  4843k |  18 |  68 | 126 |  38 |   0 |   0 | 5.131278e+00 | 5.311270e+00 |   3.51%| unknown
+Curvature for <t_t_x_55> (vartype: 0, bounds: [-0,1]) is 2.41474e-14.
+Curvature for <t_t_x_54> (vartype: 0, bounds: [-0,1]) is 2.41474e-14.
+Curvature for <t_t_x_50> (vartype: 0, bounds: [-0,1]) is 0.23846.
+Curvature for <t_t_x_47> (vartype: 0, bounds: [-0,1]) is 0.40839.
+Curvature for <t_t_x_46> (vartype: 0, bounds: [-0,1]) is 0.203501.
+Curvature for <t_t_x_43> (vartype: 0, bounds: [-0,1]) is 0.477939.
+Curvature for <t_t_x_42> (vartype: 0, bounds: [-0,1]) is 0.237162.
+Curvature for <t_t_x_35> (vartype: 0, bounds: [-0,1]) is 7.69497.
+Curvature for <t_t_x_8> (vartype: 0, bounds: [-0,1]) is 0.0115311.
+Curvature for <t_t_x_9> (vartype: 0, bounds: [-0,1]) is 0.023722.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 3.77489.
+Curvature for <t_t_x_25> (vartype: 0, bounds: [-0,1]) is 0.0469309.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.022987.
+ 14.0s|   600 |   545 |  40812 |   27.6 |   0.00%|  4978k |  18 |  68 |  97 |  38 |   0 |   0 | 5.134308e+00 | 5.311270e+00 |   3.45%| unknown
+ 16.5s|   700 |   621 |  48685 |   27.5 |   0.00%|  5051k |  18 |  68 |  86 |  38 |   0 |   0 | 5.137777e+00 | 5.311270e+00 |   3.38%|  13.50%
+ 18.8s|   800 |   689 |  56248 |   27.6 |   0.00%|  5127k |  19 |  68 |  83 |  38 |   0 |   0 | 5.140872e+00 | 5.311270e+00 |   3.31%|  14.38%
+ 21.1s|   900 |   757 |  63882 |   27.6 |   0.00%|  5353k |  20 |  68 |  62 |  38 |   0 |   0 | 5.143834e+00 | 5.311270e+00 |   3.26%|  15.46%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+ 23.3s|  1000 |   819 |  71378 |   27.6 |   0.00%|  5392k |  21 |  68 |  65 |  38 |   0 |   0 | 5.146309e+00 | 5.311270e+00 |   3.21%|  16.03%
+ 25.3s|  1100 |   871 |  78150 |   27.6 |   0.00%|  5447k |  21 |  68 |  69 |  38 |   0 |   0 | 5.148905e+00 | 5.311270e+00 |   3.15%|  16.58%
+ 27.3s|  1200 |   931 |  85217 |   27.5 |   0.00%|  5528k |  22 |  68 |  59 |  38 |   0 |   0 | 5.150726e+00 | 5.311270e+00 |   3.12%|  17.47%
+ 29.3s|  1300 |   989 |  92156 |   27.5 |   0.00%|  6172k |  22 |  68 |  61 |  38 |   0 |   0 | 5.152513e+00 | 5.311270e+00 |   3.08%|  18.05%
+Curvature for <t_t_x_63> (vartype: 0, bounds: [-0,1]) is 0.00388089.
+Curvature for <t_t_x_62> (vartype: 0, bounds: [-0,1]) is 0.00189112.
+Curvature for <t_t_x_43> (vartype: 0, bounds: [-0,1]) is 3.73043.
+Curvature for <t_t_x_42> (vartype: 0, bounds: [-0,1]) is 1.84567.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 0.00720987.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 0.0145174.
+Curvature for <t_t_x_39> (vartype: 0, bounds: [-0,1]) is 23.3042.
+Curvature for <t_t_x_38> (vartype: 0, bounds: [-0,1]) is 11.5876.
+Curvature for <t_t_x_8> (vartype: 0, bounds: [-0,1]) is 3.55271e-15.
+Curvature for <t_t_x_9> (vartype: 0, bounds: [-0,1]) is 1.82909e-14.
+Curvature for <t_t_x_25> (vartype: 0, bounds: [-0,1]) is 0.114778.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.0566478.
+ 31.2s|  1400 |  1039 |  98509 |   27.5 |   0.00%|  6439k |  23 |  68 |  67 |  38 |   0 |   0 | 5.154394e+00 | 5.311270e+00 |   3.04%|  18.67%
+ 33.2s|  1500 |  1085 | 105635 |   27.6 |   0.00%|  6467k |  23 |  68 |  61 |  38 |   0 |   0 | 5.156360e+00 | 5.311270e+00 |   3.00%|  19.38%
+ 34.8s|  1600 |  1119 | 111502 |   27.5 |   0.00%|  6543k |  24 |  68 |  77 |  38 |   0 |   0 | 5.159888e+00 | 5.311270e+00 |   2.93%|  20.19%
+ 36.9s|  1700 |  1181 | 118803 |   27.4 |   0.00%|  6595k |  24 |  68 |  65 |  38 |   0 |   0 | 5.162059e+00 | 5.311270e+00 |   2.89%|  20.67%
+ 39.1s|  1800 |  1253 | 126506 |   27.4 |   0.00%|  6627k |  24 |  68 |  68 |  38 |   0 |   0 | 5.163873e+00 | 5.311270e+00 |   2.85%|  21.30%
+ 41.1s|  1900 |  1319 | 133967 |   27.4 |   0.00%|  6681k |  24 |  68 |  58 |  38 |   0 |   0 | 5.166478e+00 | 5.311270e+00 |   2.80%|  22.06%
+ 43.2s|  2000 |  1401 | 141133 |   27.5 |   0.00%|  7233k |  24 |  68 |  70 |  38 |   0 |   0 | 5.168183e+00 | 5.311270e+00 |   2.77%|  22.64%
+ 44.7s|  2100 |  1461 | 146893 |   27.5 |   0.00%|  7295k |  25 |  68 |  76 |  38 |   0 |   0 | 5.169338e+00 | 5.311270e+00 |   2.75%|  22.93%
+ 46.4s|  2200 |  1529 | 153191 |   27.5 |   0.00%|  8533k |  26 |  68 |  75 |  38 |   0 |   0 | 5.171049e+00 | 5.311270e+00 |   2.71%|  23.87%
+Curvature for <t_t_x_63> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_62> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_2> (vartype: 0, bounds: [-0,1]) is 0.722848.
+Curvature for <t_t_x_61> (vartype: 0, bounds: [-0,1]) is 1.38778e-17.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 0.499824.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 1.00085.
+Curvature for <t_t_x_60> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_55> (vartype: 0, bounds: [-0,1]) is 2.62792.
+Curvature for <t_t_x_8> (vartype: 0, bounds: [-0,1]) is 7.10543e-15.
+Curvature for <t_t_x_9> (vartype: 0, bounds: [-0,1]) is 7.10543e-15.
+Curvature for <t_t_x_54> (vartype: 0, bounds: [-0,1]) is 1.31253.
+Curvature for <t_t_x_50> (vartype: 0, bounds: [-0,1]) is 0.729369.
+Curvature for <t_t_x_12> (vartype: 0, bounds: [-0,1]) is 2.01337.
+Curvature for <t_t_x_48> (vartype: 0, bounds: [-0,1]) is 7.49959e-06.
+Curvature for <t_t_x_25> (vartype: 0, bounds: [-0,1]) is 0.403511.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.201283.
+^47.0s|  2223 |  1544 | 154487 |   27.5 |   0.00%|sdpfracr|  26 |  68 |  64 |  38 |   0 |   0 | 5.171690e+00 | 5.311270e+00 |   2.70%|  23.93%
+ 48.3s|  2300 |  1591 | 159513 |   27.5 |   0.00%|  8587k |  26 |  68 |  50 |  38 |   0 |   0 | 5.172808e+00 | 5.311270e+00 |   2.68%|  24.33%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+ 50.0s|  2400 |  1653 | 165709 |   27.5 |   0.00%|  8685k |  27 |  68 |  71 |  38 |   0 |   0 | 5.174471e+00 | 5.311270e+00 |   2.64%|  24.61%
+Curvature for <t_t_x_39> (vartype: 0, bounds: [-0,1]) is 1.19546.
+Curvature for <t_t_x_38> (vartype: 0, bounds: [-0,1]) is 0.590569.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 3.37018.
+Curvature for <t_t_x_32> (vartype: 0, bounds: [-0,1]) is 1.79837.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 0.00865433.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 0.0174183.
+Curvature for <t_t_x_6> (vartype: 0, bounds: [-0,1]) is 4.30211e-15.
+Curvature for <t_t_x_7> (vartype: 0, bounds: [-0,1]) is 7.49401e-16.
+Curvature for <t_t_x_29> (vartype: 0, bounds: [-0,1]) is 6.34368.
+Curvature for <t_t_x_28> (vartype: 0, bounds: [-0,1]) is 3.15942.
+Curvature for <t_t_x_25> (vartype: 0, bounds: [-0,1]) is 0.444124.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.219998.
+ 52.0s|  2500 |  1721 | 172535 |   27.5 |   0.00%|  8732k |  27 |  68 |  61 |  38 |   0 |   0 | 5.175518e+00 | 5.311270e+00 |   2.62%|  24.80%
+ 53.7s|  2600 |  1785 | 179005 |   27.4 |   0.00%|  8746k |  28 |  68 |  57 |  38 |   0 |   0 | 5.177823e+00 | 5.311270e+00 |   2.58%|  25.13%
+ 54.8s|  2700 |  1805 | 183235 |   27.4 |   0.00%|  8781k |  28 |  68 |  77 |  38 |   0 |   0 | 5.178670e+00 | 5.311270e+00 |   2.56%|  25.28%
+ 56.0s|  2800 |  1825 | 187822 |   27.4 |   0.00%|  9211k |  28 |  68 |  88 |  38 |   0 |   0 | 5.179387e+00 | 5.311270e+00 |   2.55%|  25.47%
+Curvature for <t_t_x_55> (vartype: 0, bounds: [-0,1]) is 2.498e-15.
+Curvature for <t_t_x_54> (vartype: 0, bounds: [-0,1]) is 2.498e-15.
+Curvature for <t_t_x_50> (vartype: 0, bounds: [-0,1]) is 0.198279.
+Curvature for <t_t_x_47> (vartype: 0, bounds: [-0,1]) is 0.605186.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 0.00287007.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 0.00580081.
+Curvature for <t_t_x_46> (vartype: 0, bounds: [-0,1]) is 0.301584.
+Curvature for <t_t_x_43> (vartype: 0, bounds: [-0,1]) is 0.536096.
+Curvature for <t_t_x_8> (vartype: 0, bounds: [-0,1]) is 2.498e-15.
+Curvature for <t_t_x_9> (vartype: 0, bounds: [-0,1]) is 2.498e-15.
+Curvature for <t_t_x_42> (vartype: 0, bounds: [-0,1]) is 0.266037.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 3.84986.
+Curvature for <t_t_x_33> (vartype: 0, bounds: [-0,1]) is 7.83157.
+ 57.5s|  2900 |  1867 | 193083 |   27.5 |   0.00%|  9277k |  28 |  68 |  64 |  38 |   0 |   0 | 5.180848e+00 | 5.311270e+00 |   2.52%|  25.83%
+ 59.1s|  3000 |  1909 | 198688 |   27.5 |   0.00%|  9277k |  29 |  68 |  76 |  38 |   0 |   0 | 5.182440e+00 | 5.311270e+00 |   2.49%|  26.22%
+ 60.5s|  3100 |  1945 | 203952 |   27.4 |   0.00%|  9318k |  29 |  68 |  71 |  38 |   0 |   0 | 5.183432e+00 | 5.311270e+00 |   2.47%|  26.71%
+ 62.1s|  3200 |  1987 | 209779 |   27.5 |   0.00%|  9368k |  29 |  68 |  73 |  38 |   0 |   0 | 5.185078e+00 | 5.311270e+00 |   2.43%|  27.12%
+ 63.7s|  3300 |  2033 | 215561 |   27.5 |   0.00%|  9415k |  29 |  68 |  68 |  38 |   0 |   0 | 5.186103e+00 | 5.311270e+00 |   2.41%|  27.45%
+ 65.4s|  3400 |  2077 | 221679 |   27.6 |   0.00%|  9447k |  29 |  68 |  71 |  38 |   0 |   0 | 5.186823e+00 | 5.311270e+00 |   2.40%|  28.21%
+ 66.9s|  3500 |  2117 | 227248 |   27.6 |   0.00%|  9513k |  29 |  68 |  75 |  38 |   0 |   0 | 5.187471e+00 | 5.311270e+00 |   2.39%|  28.57%
+ 68.4s|  3600 |  2159 | 232955 |   27.5 |   0.00%|  9513k |  29 |  68 |  61 |  38 |   0 |   0 | 5.188181e+00 | 5.311270e+00 |   2.37%|  28.78%
+Curvature for <t_t_x_63> (vartype: 0, bounds: [-0,1]) is 3.88578e-16.
+Curvature for <t_t_x_62> (vartype: 0, bounds: [-0,1]) is 6.66134e-16.
+Curvature for <t_t_x_61> (vartype: 0, bounds: [-0,1]) is 6.66134e-16.
+Curvature for <t_t_x_60> (vartype: 0, bounds: [-0,1]) is 3.88578e-16.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 3.88578e-16.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 3.88578e-16.
+Curvature for <t_t_x_55> (vartype: 0, bounds: [-0,1]) is 3.88578e-16.
+Curvature for <t_t_x_54> (vartype: 0, bounds: [-0,1]) is 3.88578e-16.
+Curvature for <t_t_x_47> (vartype: 0, bounds: [-0,1]) is 0.658213.
+Curvature for <t_t_x_46> (vartype: 0, bounds: [-0,1]) is 0.328067.
+Curvature for <t_t_x_43> (vartype: 0, bounds: [-0,1]) is 0.550185.
+Curvature for <t_t_x_42> (vartype: 0, bounds: [-0,1]) is 0.273049.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 3.88323.
+Curvature for <t_t_x_32> (vartype: 0, bounds: [-0,1]) is 3.87577.
+Curvature for <t_t_x_27> (vartype: 0, bounds: [-0,1]) is 0.0110603.
+Curvature for <t_t_x_26> (vartype: 0, bounds: [-0,1]) is 0.00549707.
+ 70.2s|  3700 |  2197 | 238684 |   27.5 |   0.00%|  9644k |  29 |  68 |  59 |  38 |   0 |   0 | 5.189078e+00 | 5.311270e+00 |   2.35%|  28.90%
+ 71.8s|  3800 |  2239 | 244811 |   27.5 |   0.00%|  9644k |  29 |  68 |  63 |  38 |   0 |   0 | 5.189976e+00 | 5.311270e+00 |   2.34%|  29.26%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+ 73.4s|  3900 |  2275 | 250793 |   27.5 |   0.00%|  9733k |  29 |  68 |  79 |  38 |   0 |   0 | 5.190759e+00 | 5.311270e+00 |   2.32%|  29.45%
+ 74.9s|  4000 |  2311 | 256166 |   27.5 |   0.00%|  9784k |  29 |  68 |  68 |  38 |   0 |   0 | 5.191572e+00 | 5.311270e+00 |   2.31%|  29.60%
+ 76.3s|  4100 |  2343 | 261510 |   27.5 |   0.00%|  9796k |  30 |  68 |  68 |  38 |   0 |   0 | 5.192372e+00 | 5.311270e+00 |   2.29%|  29.86%
+ 77.9s|  4200 |  2391 | 267181 |   27.4 |   0.00%|  9831k |  30 |  68 |  61 |  38 |   0 |   0 | 5.193307e+00 | 5.311270e+00 |   2.27%|  30.05%
+ 79.3s|  4300 |  2421 | 272609 |   27.4 |   0.00%|  9853k |  30 |  68 |  75 |  38 |   0 |   0 | 5.193951e+00 | 5.311270e+00 |   2.26%|  30.50%
+ 80.5s|  4400 |  2423 | 277110 |   27.4 |   0.00%|    10M |  30 |  68 |  79 |  38 |   0 |   0 | 5.194923e+00 | 5.311270e+00 |   2.24%|  31.19%
+ 81.9s|  4500 |  2465 | 282620 |   27.4 |   0.00%|    10M |  30 |  68 |  55 |  38 |   0 |   0 | 5.195462e+00 | 5.311270e+00 |   2.23%|  31.37%
+ 83.5s|  4600 |  2509 | 288539 |   27.4 |   0.00%|    10M |  30 |  68 |  72 |  38 |   0 |   0 | 5.195907e+00 | 5.311270e+00 |   2.22%|  31.59%
+ 85.1s|  4700 |  2541 | 294452 |   27.4 |   0.00%|    10M |  30 |  68 |  81 |  38 |   0 |   0 | 5.196525e+00 | 5.311270e+00 |   2.21%|  32.16%
+ 86.7s|  4800 |  2575 | 300231 |   27.4 |   0.00%|    11M |  30 |  68 |  93 |  38 |   0 |   0 | 5.197062e+00 | 5.311270e+00 |   2.20%|  32.39%
+ 88.0s|  4900 |  2589 | 305037 |   27.4 |   0.00%|    11M |  31 |  68 |  95 |  38 |   0 |   0 | 5.197576e+00 | 5.311270e+00 |   2.19%|  32.50%
+ 89.4s|  5000 |  2605 | 310173 |   27.4 |   0.00%|    11M |  31 |  68 |  78 |  38 |   0 |   0 | 5.198078e+00 | 5.311270e+00 |   2.18%|  32.76%
+ 90.9s|  5100 |  2645 | 315705 |   27.4 |   0.00%|    11M |  31 |  68 |  63 |  38 |   0 |   0 | 5.198839e+00 | 5.311270e+00 |   2.16%|  32.86%
+ 92.3s|  5200 |  2681 | 321073 |   27.4 |   0.00%|    11M |  31 |  68 |  72 |  38 |   0 |   0 | 5.199329e+00 | 5.311270e+00 |   2.15%|  32.97%
+Curvature for <t_t_x_56> (vartype: 0, bounds: [-0,1]) is 2.03842e-05.
+Curvature for <t_t_x_55> (vartype: 0, bounds: [-0,1]) is 3.47639e-15.
+Curvature for <t_t_x_54> (vartype: 0, bounds: [-0,1]) is 3.47639e-15.
+Curvature for <t_t_x_47> (vartype: 0, bounds: [-0,1]) is 4.9313.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 0.617022.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 1.23574.
+Curvature for <t_t_x_46> (vartype: 0, bounds: [-0,1]) is 2.46406.
+Curvature for <t_t_x_43> (vartype: 0, bounds: [-0,1]) is 0.181468.
+Curvature for <t_t_x_8> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_9> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_42> (vartype: 0, bounds: [-0,1]) is 0.0906043.
+Curvature for <t_t_x_25> (vartype: 0, bounds: [-0,1]) is 0.500621.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.249636.
+ 93.6s|  5300 |  2693 | 325455 |   27.4 |   0.00%|    11M |  32 |  68 |  97 |  38 |   0 |   0 | 5.200220e+00 | 5.311270e+00 |   2.14%|  33.18%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+ 94.9s|  5400 |  2719 | 330582 |   27.4 |   0.00%|    11M |  32 |  68 |  74 |  38 |   0 |   0 | 5.200700e+00 | 5.311270e+00 |   2.13%|  33.29%
+ 96.6s|  5500 |  2765 | 336738 |   27.4 |   0.00%|    11M |  32 |  68 |  66 |  38 |   0 |   0 | 5.201147e+00 | 5.311270e+00 |   2.12%|  33.64%
+ 98.0s|  5600 |  2777 | 342039 |   27.3 |   0.00%|    11M |  32 |  68 |  88 |  38 |   0 |   0 | 5.201564e+00 | 5.311270e+00 |   2.11%|  33.82%
+ 99.4s|  5700 |  2811 | 347741 |   27.3 |   0.00%|    12M |  32 |  68 |  76 |  38 |   0 |   0 | 5.202051e+00 | 5.311270e+00 |   2.10%|  34.04%
+  101s|  5800 |  2837 | 352891 |   27.3 |   0.00%|    12M |  32 |  68 |  75 |  38 |   0 |   0 | 5.202628e+00 | 5.311270e+00 |   2.09%|  34.67%
+  102s|  5900 |  2853 | 357633 |   27.3 |   0.00%|    12M |  32 |  68 |  75 |  38 |   0 |   0 | 5.203310e+00 | 5.311270e+00 |   2.07%|  34.99%
+  103s|  6000 |  2879 | 362829 |   27.3 |   0.00%|    12M |  32 |  68 |  87 |  38 |   0 |   0 | 5.203737e+00 | 5.311270e+00 |   2.07%|  35.53%
+  105s|  6100 |  2885 | 367379 |   27.3 |   0.00%|    12M |  32 |  68 |  93 |  38 |   0 |   0 | 5.204457e+00 | 5.311270e+00 |   2.05%|  35.66%
+  106s|  6200 |  2931 | 373345 |   27.3 |   0.00%|    12M |  32 |  68 |  76 |  38 |   0 |   0 | 5.204838e+00 | 5.311270e+00 |   2.04%|  36.07%
+  108s|  6300 |  2955 | 379007 |   27.3 |   0.00%|    12M |  32 |  68 |  65 |  38 |   0 |   0 | 5.205349e+00 | 5.311270e+00 |   2.03%|  36.28%
+  109s|  6400 |  3009 | 385150 |   27.3 |   0.00%|    12M |  32 |  68 |  61 |  38 |   0 |   0 | 5.205927e+00 | 5.311270e+00 |   2.02%|  36.68%
+  111s|  6500 |  3033 | 390157 |   27.3 |   0.00%|    12M |  32 |  68 |  69 |  38 |   0 |   0 | 5.206524e+00 | 5.311270e+00 |   2.01%|  36.97%
+  112s|  6600 |  3045 | 395717 |   27.2 |   0.00%|    12M |  32 |  68 |  84 |  38 |   0 |   0 | 5.207332e+00 | 5.311270e+00 |   2.00%|  37.41%
+  113s|  6700 |  3083 | 401583 |   27.2 |   0.00%|    12M |  32 |  68 |  67 |  38 |   0 |   0 | 5.207924e+00 | 5.311270e+00 |   1.98%|  37.60%
+  115s|  6800 |  3123 | 407769 |   27.2 |   0.00%|    12M |  32 |  68 |  76 |   0 |   0 |   0 | 5.208431e+00 | 5.311270e+00 |   1.97%|  37.76%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  116s|  6900 |  3143 | 412720 |   27.2 |   0.00%|    12M |  32 |  68 |  82 |  38 |   0 |   0 | 5.208950e+00 | 5.311270e+00 |   1.96%|  38.26%
+  118s|  7000 |  3172 | 418431 |   27.2 |   0.00%|    12M |  32 |  68 |  83 |  38 |   0 |   0 | 5.209594e+00 | 5.311270e+00 |   1.95%|  38.82%
+  119s|  7100 |  3206 | 423799 |   27.2 |   0.00%|    12M |  32 |  68 |  81 |  38 |   0 |   0 | 5.209964e+00 | 5.311270e+00 |   1.94%|  39.13%
+  121s|  7200 |  3240 | 429747 |   27.2 |   0.00%|    13M |  32 |  68 |  68 |  38 |   0 |   0 | 5.210626e+00 | 5.311270e+00 |   1.93%|  39.78%
+  122s|  7300 |  3236 | 434463 |   27.2 |   0.00%|    13M |  32 |  68 |  88 |  38 |   0 |   0 | 5.211012e+00 | 5.311270e+00 |   1.92%|  40.00%
+  124s|  7400 |  3268 | 440310 |   27.2 |   0.00%|    13M |  32 |  68 |  74 |  38 |   0 |   0 | 5.211508e+00 | 5.311270e+00 |   1.91%|  40.18%
+  125s|  7500 |  3290 | 444974 |   27.3 |   0.00%|    13M |  32 |  68 |  69 |  38 |   0 |   0 | 5.212053e+00 | 5.311270e+00 |   1.90%|  40.29%
+  126s|  7600 |  3298 | 449781 |   27.3 |   0.00%|    13M |  32 |  68 |  89 |  38 |   0 |   0 | 5.212341e+00 | 5.311270e+00 |   1.90%|  40.75%
+  127s|  7700 |  3312 | 454308 |   27.3 |   0.00%|    13M |  32 |  68 |  84 |   0 |   0 |   0 | 5.212593e+00 | 5.311270e+00 |   1.89%|  41.09%
+  128s|  7800 |  3320 | 458820 |   27.2 |   0.00%|    13M |  32 |  68 |  68 |  38 |   0 |   0 | 5.213093e+00 | 5.311270e+00 |   1.88%|  41.20%
+  130s|  7900 |  3332 | 463815 |   27.2 |   0.00%|    13M |  32 |  68 |  80 |  38 |   0 |   0 | 5.213434e+00 | 5.311270e+00 |   1.88%|  41.31%
+  131s|  8000 |  3337 | 468849 |   27.2 |   0.00%|    14M |  32 |  68 |  80 |   0 |   0 |   0 | 5.213946e+00 | 5.311270e+00 |   1.87%|  42.00%
+  132s|  8100 |  3343 | 472994 |   27.2 |   0.00%|    14M |  32 |  68 |  75 |   0 |   0 |   0 | 5.214137e+00 | 5.311270e+00 |   1.86%|  42.10%
+  133s|  8200 |  3357 | 477571 |   27.2 |   0.00%|    15M |  32 |  68 |  69 |  38 |   0 |   0 | 5.214635e+00 | 5.311270e+00 |   1.85%|  42.25%
+  134s|  8300 |  3355 | 482031 |   27.3 |   0.00%|    15M |  32 |  68 |  83 |   0 |   0 |   0 | 5.215168e+00 | 5.311270e+00 |   1.84%|  42.57%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  136s|  8400 |  3403 | 488459 |   27.3 |   0.00%|    15M |  32 |  68 |  75 |  38 |   0 |   0 | 5.215604e+00 | 5.311270e+00 |   1.83%|  42.86%
+Curvature for <t_t_x_63> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_62> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_47> (vartype: 0, bounds: [-0,1]) is 0.865097.
+Curvature for <t_t_x_46> (vartype: 0, bounds: [-0,1]) is 0.430703.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_43> (vartype: 0, bounds: [-0,1]) is 0.595218.
+Curvature for <t_t_x_42> (vartype: 0, bounds: [-0,1]) is 0.295348.
+Curvature for <t_t_x_8> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_9> (vartype: 0, bounds: [-0,1]) is 0.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 4.13088.
+Curvature for <t_t_x_32> (vartype: 0, bounds: [-0,1]) is 4.13088.
+Curvature for <t_t_x_27> (vartype: 0, bounds: [-0,1]) is 0.866027.
+Curvature for <t_t_x_26> (vartype: 0, bounds: [-0,1]) is 0.431627.
+Curvature for <t_t_x_25> (vartype: 0, bounds: [-0,1]) is 0.595218.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.295348.
+  137s|  8500 |  3415 | 493856 |   27.3 |   0.00%|    15M |  32 |  68 |  73 |   0 |   0 |   0 | 5.216115e+00 | 5.311270e+00 |   1.82%|  43.30%
+  139s|  8600 |  3443 | 499750 |   27.3 |   0.00%|    15M |  32 |  68 |  78 |   0 |   0 |   0 | 5.216285e+00 | 5.311270e+00 |   1.82%|  43.52%
+  141s|  8700 |  3481 | 505933 |   27.3 |   0.00%|    15M |  32 |  68 |  78 |  38 |   0 |   0 | 5.216910e+00 | 5.311270e+00 |   1.81%|  43.76%
+  142s|  8800 |  3525 | 511618 |   27.3 |   0.00%|    15M |  32 |  68 |  65 |  38 |   0 |   0 | 5.217239e+00 | 5.311270e+00 |   1.80%|  43.99%
+  143s|  8900 |  3539 | 516096 |   27.3 |   0.00%|    15M |  32 |  68 |  80 |  38 |   0 |   0 | 5.217636e+00 | 5.311270e+00 |   1.79%|  44.09%
+  144s|  9000 |  3545 | 520102 |   27.3 |   0.00%|    15M |  32 |  68 |  81 |  38 |   0 |   0 | 5.218288e+00 | 5.311270e+00 |   1.78%|  44.55%
+  146s|  9100 |  3569 | 525698 |   27.3 |   0.00%|    15M |  32 |  68 |  84 |  38 |   0 |   0 | 5.218879e+00 | 5.311270e+00 |   1.77%|  45.11%
+  147s|  9200 |  3599 | 532187 |   27.3 |   0.00%|    15M |  32 |  68 |  78 |  38 |   0 |   0 | 5.219274e+00 | 5.311270e+00 |   1.76%|  45.44%
+  149s|  9300 |  3645 | 538435 |   27.3 |   0.00%|    15M |  32 |  68 |  92 |  38 |   0 |   0 | 5.219808e+00 | 5.311270e+00 |   1.75%|  45.83%
+  150s|  9400 |  3685 | 544369 |   27.3 |   0.00%|    15M |  32 |  68 |  69 |   0 |   0 |   0 | 5.220214e+00 | 5.311270e+00 |   1.74%|  46.03%
+  152s|  9500 |  3721 | 550335 |   27.3 |   0.00%|    15M |  32 |  68 |  70 |  38 |   0 |   0 | 5.220562e+00 | 5.311270e+00 |   1.74%|  46.17%
+  153s|  9600 |  3717 | 554597 |   27.3 |   0.00%|    15M |  32 |  68 |  69 |  38 |   0 |   0 | 5.220881e+00 | 5.311270e+00 |   1.73%|  46.54%
+  154s|  9700 |  3719 | 559062 |   27.3 |   0.00%|    15M |  32 |  68 |  77 |  38 |   0 |   0 | 5.221516e+00 | 5.311270e+00 |   1.72%|  46.78%
+  155s|  9800 |  3721 | 563432 |   27.3 |   0.00%|    15M |  32 |  68 |  77 |  38 |   0 |   0 | 5.222137e+00 | 5.311270e+00 |   1.71%|  46.89%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  157s|  9900 |  3747 | 569305 |   27.3 |   0.00%|    15M |  32 |  68 |  81 |  38 |   0 |   0 | 5.222749e+00 | 5.311270e+00 |   1.69%|  46.98%
+  158s| 10000 |  3769 | 575002 |   27.2 |   0.00%|    15M |  32 |  68 |  83 |  38 |   0 |   0 | 5.223455e+00 | 5.311270e+00 |   1.68%|  47.42%
+  159s| 10100 |  3769 | 579530 |   27.3 |   0.00%|    15M |  32 |  68 |  82 |  38 |   0 |   0 | 5.224020e+00 | 5.311270e+00 |   1.67%|  47.58%
+  161s| 10200 |  3787 | 584946 |   27.2 |   0.00%|    15M |  32 |  68 |  76 |  38 |   0 |   0 | 5.224480e+00 | 5.311270e+00 |   1.66%|  47.71%
+  162s| 10300 |  3821 | 590576 |   27.2 |   0.00%|    15M |  32 |  68 |  69 |  38 |   0 |   0 | 5.224987e+00 | 5.311270e+00 |   1.65%|  47.84%
+  163s| 10400 |  3829 | 595646 |   27.2 |   0.00%|    15M |  32 |  68 |  79 |  38 |   0 |   0 | 5.225557e+00 | 5.311270e+00 |   1.64%|  47.98%
+  165s| 10500 |  3857 | 601359 |   27.2 |   0.00%|    15M |  32 |  68 |  76 |  38 |   0 |   0 | 5.226324e+00 | 5.311270e+00 |   1.63%|  48.22%
+  166s| 10600 |  3877 | 606837 |   27.2 |   0.00%|    15M |  32 |  68 |  84 |  38 |   0 |   0 | 5.226771e+00 | 5.311270e+00 |   1.62%|  48.45%
+  167s| 10700 |  3915 | 612701 |   27.2 |   0.00%|    15M |  32 |  68 |  78 |  38 |   0 |   0 | 5.227264e+00 | 5.311270e+00 |   1.61%|  48.67%
+  169s| 10800 |  3943 | 617598 |   27.2 |   0.00%|    15M |  32 |  68 |  71 |  38 |   0 |   0 | 5.227660e+00 | 5.311270e+00 |   1.60%|  48.86%
+  170s| 10900 |  3941 | 622351 |   27.2 |   0.00%|    17M |  32 |  68 |  90 |  38 |   0 |   0 | 5.228269e+00 | 5.311270e+00 |   1.59%|  49.13%
+  171s| 11000 |  3955 | 627442 |   27.2 |   0.00%|    17M |  32 |  68 |  74 |  38 |   0 |   0 | 5.229031e+00 | 5.311270e+00 |   1.57%|  49.45%
+Curvature for <t_t_x_0> (vartype: 0, bounds: [-0,1]) is 0.00848472.
+Curvature for <t_t_x_18> (vartype: 0, bounds: [-0,1]) is 0.186589.
+Curvature for <t_t_x_58> (vartype: 0, bounds: [-0,1]) is 0.00230904.
+Curvature for <t_t_x_51> (vartype: 0, bounds: [-0,1]) is 0.562921.
+Curvature for <t_t_x_19> (vartype: 0, bounds: [-0,1]) is 0.380086.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 3.86962.
+Curvature for <t_t_x_28> (vartype: 0, bounds: [-0,1]) is 0.289897.
+  172s| 11100 |  3981 | 632913 |   27.2 |   0.00%|    17M |  32 |  68 |  75 |  38 |   0 |   0 | 5.229403e+00 | 5.311270e+00 |   1.57%|  49.77%
+  174s| 11200 |  3985 | 637866 |   27.2 |   0.00%|    17M |  32 |  68 |  92 |  38 |   0 |   0 | 5.230092e+00 | 5.311270e+00 |   1.55%|  50.09%
+  175s| 11300 |  3979 | 643100 |   27.2 |   0.00%|    17M |  32 |  68 | 116 |  38 |   0 |   0 | 5.230653e+00 | 5.311270e+00 |   1.54%|  50.60%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  176s| 11400 |  3997 | 647978 |   27.2 |   0.00%|    17M |  32 |  68 |  80 |  38 |   0 |   0 | 5.231236e+00 | 5.311270e+00 |   1.53%|  50.82%
+  178s| 11500 |  4017 | 653875 |   27.2 |   0.00%|    17M |  32 |  68 |  85 |  38 |   0 |   0 | 5.231749e+00 | 5.311270e+00 |   1.52%|  51.21%
+  179s| 11600 |  4045 | 659299 |   27.2 |   0.00%|    17M |  32 |  68 |  86 |  38 |   0 |   0 | 5.232239e+00 | 5.311270e+00 |   1.51%|  51.52%
+  180s| 11700 |  4069 | 664747 |   27.1 |   0.00%|    17M |  32 |  68 |  69 |  38 |   0 |   0 | 5.232823e+00 | 5.311270e+00 |   1.50%|  51.77%
+  182s| 11800 |  4093 | 670262 |   27.2 |   0.00%|    17M |  32 |  68 |  85 |  38 |   0 |   0 | 5.233255e+00 | 5.311270e+00 |   1.49%|  51.99%
+  183s| 11900 |  4123 | 675997 |   27.2 |   0.00%|    17M |  32 |  68 |  86 |  38 |   0 |   0 | 5.233579e+00 | 5.311270e+00 |   1.48%|  52.27%
+  185s| 12000 |  4147 | 682027 |   27.2 |   0.00%|    17M |  32 |  68 |  78 |  38 |   0 |   0 | 5.234105e+00 | 5.311270e+00 |   1.47%|  52.42%
+  186s| 12100 |  4173 | 687216 |   27.2 |   0.00%|    17M |  32 |  68 |  86 |  38 |   0 |   0 | 5.234517e+00 | 5.311270e+00 |   1.47%|  52.73%
+  187s| 12200 |  4179 | 692063 |   27.2 |   0.00%|    17M |  32 |  68 |  76 |  38 |   0 |   0 | 5.235086e+00 | 5.311270e+00 |   1.46%|  53.12%
+  188s| 12300 |  4177 | 696737 |   27.2 |   0.00%|    17M |  32 |  68 | 110 |  38 |   0 |   0 | 5.235326e+00 | 5.311270e+00 |   1.45%|  53.52%
+  189s| 12400 |  4191 | 701976 |   27.1 |   0.00%|    17M |  32 |  68 |  91 |  38 |   0 |   0 | 5.235836e+00 | 5.311270e+00 |   1.44%|  53.67%
+  191s| 12500 |  4209 | 707237 |   27.1 |   0.00%|    17M |  32 |  68 |  76 |  38 |   0 |   0 | 5.236126e+00 | 5.311270e+00 |   1.44%|  53.81%
+  192s| 12600 |  4221 | 712713 |   27.1 |   0.00%|    17M |  32 |  68 |  81 |  38 |   0 |   0 | 5.236673e+00 | 5.311270e+00 |   1.42%|  54.10%
+  193s| 12700 |  4249 | 717883 |   27.1 |   0.00%|    17M |  32 |  68 |  92 |  38 |   0 |   0 | 5.237051e+00 | 5.311270e+00 |   1.42%|  54.27%
+  195s| 12800 |  4281 | 723558 |   27.1 |   0.00%|    18M |  32 |  68 | 105 |  38 |   0 |   0 | 5.237341e+00 | 5.311270e+00 |   1.41%|  54.51%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  196s| 12900 |  4273 | 728310 |   27.1 |   0.00%|    18M |  32 |  68 |  90 |  38 |   0 |   0 | 5.237665e+00 | 5.311270e+00 |   1.41%|  54.84%
+  197s| 13000 |  4277 | 732819 |   27.1 |   0.00%|    18M |  32 |  68 |  87 |  38 |   0 |   0 | 5.238041e+00 | 5.311270e+00 |   1.40%|  55.05%
+  198s| 13100 |  4287 | 737316 |   27.1 |   0.00%|    19M |  32 |  68 |  75 |  38 |   0 |   0 | 5.238478e+00 | 5.311270e+00 |   1.39%|  55.26%
+  199s| 13200 |  4283 | 741166 |   27.1 |   0.00%|    19M |  32 |  68 |  79 |  38 |   0 |   0 | 5.238840e+00 | 5.311270e+00 |   1.38%|  55.59%
+  200s| 13300 |  4287 | 745470 |   27.1 |   0.00%|    19M |  32 |  68 |  93 |  38 |   0 |   0 | 5.239343e+00 | 5.311270e+00 |   1.37%|  55.83%
+  201s| 13400 |  4287 | 750233 |   27.1 |   0.00%|    19M |  32 |  68 |  98 |  38 |   0 |   0 | 5.239731e+00 | 5.311270e+00 |   1.37%|  56.06%
+  202s| 13500 |  4287 | 755577 |   27.1 |   0.00%|    19M |  32 |  68 | 101 |  38 |   0 |   0 | 5.240199e+00 | 5.311270e+00 |   1.36%|  56.37%
+  204s| 13600 |  4307 | 760401 |   27.1 |   0.00%|    19M |  32 |  68 |  79 |  38 |   0 |   0 | 5.240601e+00 | 5.311270e+00 |   1.35%|  56.81%
+  205s| 13700 |  4327 | 765249 |   27.1 |   0.00%|    19M |  32 |  68 |  90 |  38 |   0 |   0 | 5.240911e+00 | 5.311270e+00 |   1.34%|  57.05%
+  206s| 13800 |  4321 | 769507 |   27.1 |   0.00%|    19M |  32 |  68 |  87 |  38 |   0 |   0 | 5.241278e+00 | 5.311270e+00 |   1.34%|  57.23%
+  207s| 13900 |  4323 | 773262 |   27.1 |   0.00%|    19M |  32 |  68 |  91 |  38 |   0 |   0 | 5.241574e+00 | 5.311270e+00 |   1.33%|  57.43%
+  208s| 14000 |  4335 | 777917 |   27.1 |   0.00%|    19M |  32 |  68 |  76 |  38 |   0 |   0 | 5.241840e+00 | 5.311270e+00 |   1.32%|  57.56%
+  209s| 14100 |  4335 | 782989 |   27.1 |   0.00%|    19M |  32 |  68 |  85 |  38 |   0 |   0 | 5.242113e+00 | 5.311270e+00 |   1.32%|  57.93%
+  210s| 14200 |  4343 | 787964 |   27.1 |   0.00%|    19M |  32 |  68 |  79 |   0 |   0 |   0 | 5.242520e+00 | 5.311270e+00 |   1.31%|  58.11%
+  211s| 14300 |  4347 | 792828 |   27.1 |   0.00%|    19M |  32 |  68 |  67 |  38 |   0 |   0 | 5.242854e+00 | 5.311270e+00 |   1.30%|  58.34%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  212s| 14400 |  4339 | 797010 |   27.1 |   0.00%|    19M |  32 |  68 |  97 |  38 |   0 |   0 | 5.243143e+00 | 5.311270e+00 |   1.30%|  58.46%
+  214s| 14500 |  4361 | 802000 |   27.1 |   0.00%|    19M |  32 |  68 |  92 |  38 |   0 |   0 | 5.243583e+00 | 5.311270e+00 |   1.29%|  58.78%
+  215s| 14600 |  4361 | 806209 |   27.1 |   0.00%|    19M |  32 |  68 |  79 |  38 |   0 |   0 | 5.244066e+00 | 5.311270e+00 |   1.28%|  58.95%
+  216s| 14700 |  4363 | 811183 |   27.1 |   0.00%|    19M |  32 |  68 |  73 |  38 |   0 |   0 | 5.244611e+00 | 5.311270e+00 |   1.27%|  59.22%
+  217s| 14800 |  4367 | 815488 |   27.1 |   0.00%|    19M |  32 |  68 |  92 |  38 |   0 |   0 | 5.244953e+00 | 5.311270e+00 |   1.26%|  59.39%
+Curvature for <t_t_x_63> (vartype: 0, bounds: [-0,1]) is 2.5091e-14.
+Curvature for <t_t_x_62> (vartype: 0, bounds: [-0,1]) is 2.5091e-14.
+Curvature for <t_t_x_56> (vartype: 0, bounds: [-0,1]) is 3.85267e-06.
+Curvature for <t_t_x_55> (vartype: 0, bounds: [-0,1]) is 2.42029e-14.
+Curvature for <t_t_x_4> (vartype: 0, bounds: [-0,1]) is 0.0619508.
+Curvature for <t_t_x_5> (vartype: 0, bounds: [-0,1]) is 0.124818.
+Curvature for <t_t_x_54> (vartype: 0, bounds: [-0,1]) is 2.42029e-14.
+Curvature for <t_t_x_50> (vartype: 0, bounds: [-0,1]) is 0.219388.
+Curvature for <t_t_x_8> (vartype: 0, bounds: [-0,1]) is 2.54796e-14.
+Curvature for <t_t_x_9> (vartype: 0, bounds: [-0,1]) is 2.54796e-14.
+Curvature for <t_t_x_47> (vartype: 0, bounds: [-0,1]) is 0.507624.
+Curvature for <t_t_x_46> (vartype: 0, bounds: [-0,1]) is 0.252963.
+Curvature for <t_t_x_43> (vartype: 0, bounds: [-0,1]) is 0.506237.
+Curvature for <t_t_x_42> (vartype: 0, bounds: [-0,1]) is 0.251202.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 3.8629.
+Curvature for <t_t_x_32> (vartype: 0, bounds: [-0,1]) is 3.86503.
+Curvature for <t_t_x_25> (vartype: 0, bounds: [-0,1]) is 0.126911.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.0625491.
+  219s| 14900 |  4365 | 820104 |   27.1 |   0.00%|    19M |  32 |  68 |  69 |  38 |   0 |   0 | 5.245246e+00 | 5.311270e+00 |   1.26%|  59.65%
+  220s| 15000 |  4383 | 825492 |   27.1 |   0.00%|    19M |  32 |  68 |  98 |  38 |   0 |   0 | 5.245588e+00 | 5.311270e+00 |   1.25%|  60.00%
+  221s| 15100 |  4383 | 829636 |   27.1 |   0.00%|    19M |  32 |  68 | 101 |  38 |   0 |   0 | 5.245830e+00 | 5.311270e+00 |   1.25%|  60.08%
+  222s| 15200 |  4389 | 833917 |   27.1 |   0.00%|    19M |  32 |  68 |  85 |  38 |   0 |   0 | 5.246206e+00 | 5.311270e+00 |   1.24%|  60.30%
+  223s| 15300 |  4391 | 837465 |   27.1 |   0.00%|    19M |  32 |  68 |  93 |  38 |   0 |   0 | 5.246693e+00 | 5.311270e+00 |   1.23%|  60.38%
+  223s| 15400 |  4385 | 840964 |   27.1 |   0.00%|    19M |  32 |  68 |  79 |  38 |   0 |   0 | 5.247113e+00 | 5.311270e+00 |   1.22%|  60.49%
+  224s| 15500 |  4387 | 844747 |   27.1 |   0.00%|    19M |  32 |  68 |  91 |  38 |   0 |   0 | 5.247431e+00 | 5.311270e+00 |   1.22%|  60.60%
+  225s| 15600 |  4387 | 848797 |   27.1 |   0.00%|    19M |  32 |  68 |  94 |  38 |   0 |   0 | 5.247867e+00 | 5.311270e+00 |   1.21%|  60.75%
+  226s| 15700 |  4383 | 853085 |   27.1 |   0.00%|    19M |  32 |  68 |  92 |  38 |   0 |   0 | 5.248141e+00 | 5.311270e+00 |   1.20%|  60.88%
+  228s| 15800 |  4377 | 857773 |   27.1 |   0.00%|    20M |  32 |  68 |  77 |  38 |   0 |   0 | 5.248387e+00 | 5.311270e+00 |   1.20%|  61.66%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  229s| 15900 |  4391 | 863114 |   27.1 |   0.00%|    20M |  32 |  68 |  88 |  38 |   0 |   0 | 5.248879e+00 | 5.311270e+00 |   1.19%|  62.08%
+  230s| 16000 |  4389 | 866873 |   27.1 |   0.00%|    20M |  32 |  68 |  90 |  38 |   0 |   0 | 5.249221e+00 | 5.311270e+00 |   1.18%|  62.22%
+  231s| 16100 |  4391 | 871446 |   27.1 |   0.00%|    21M |  32 |  68 |  94 |  38 |   0 |   0 | 5.249588e+00 | 5.311270e+00 |   1.17%|  62.35%
+  232s| 16200 |  4381 | 875864 |   27.1 |   0.00%|    22M |  32 |  68 |  92 |  38 |   0 |   0 | 5.249756e+00 | 5.311270e+00 |   1.17%|  62.54%
+  233s| 16300 |  4379 | 880602 |   27.1 |   0.00%|    22M |  32 |  68 |  74 |  38 |   0 |   0 | 5.250040e+00 | 5.311270e+00 |   1.17%|  62.66%
+  234s| 16400 |  4393 | 885304 |   27.1 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.250398e+00 | 5.311270e+00 |   1.16%|  62.84%
+  235s| 16500 |  4385 | 889268 |   27.1 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.250835e+00 | 5.311270e+00 |   1.15%|  63.07%
+  236s| 16600 |  4407 | 894061 |   27.1 |   0.00%|    22M |  32 |  68 |  72 |  38 |   0 |   0 | 5.251151e+00 | 5.311270e+00 |   1.14%|  63.19%
+  237s| 16700 |  4413 | 898290 |   27.1 |   0.00%|    22M |  32 |  68 |  91 |  38 |   0 |   0 | 5.251409e+00 | 5.311270e+00 |   1.14%|  63.24%
+  238s| 16800 |  4403 | 902061 |   27.1 |   0.00%|    22M |  32 |  68 |  88 |  38 |   0 |   0 | 5.251779e+00 | 5.311270e+00 |   1.13%|  63.39%
+  239s| 16900 |  4399 | 906128 |   27.1 |   0.00%|    22M |  32 |  68 |  70 |  38 |   0 |   0 | 5.252061e+00 | 5.311270e+00 |   1.13%|  63.79%
+  240s| 17000 |  4401 | 910594 |   27.1 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.252364e+00 | 5.311270e+00 |   1.12%|  64.07%
+  241s| 17100 |  4387 | 914196 |   27.1 |   0.00%|    22M |  32 |  68 |  75 |   0 |   0 |   0 | 5.252587e+00 | 5.311270e+00 |   1.12%|  64.19%
+  242s| 17200 |  4391 | 917983 |   27.1 |   0.00%|    22M |  32 |  68 |  74 |  38 |   0 |   0 | 5.252963e+00 | 5.311270e+00 |   1.11%|  64.40%
+  242s| 17300 |  4371 | 921257 |   27.1 |   0.00%|    22M |  32 |  68 |  92 |   0 |   0 |   0 | 5.253306e+00 | 5.311270e+00 |   1.10%|  64.52%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  243s| 17400 |  4361 | 925349 |   27.1 |   0.00%|    22M |  32 |  68 |  73 |  38 |   0 |   0 | 5.253597e+00 | 5.311270e+00 |   1.10%|  64.89%
+  244s| 17500 |  4359 | 929523 |   27.1 |   0.00%|    22M |  32 |  68 |  90 |  38 |   0 |   0 | 5.253793e+00 | 5.311270e+00 |   1.09%|  65.01%
+  245s| 17600 |  4323 | 932190 |   27.1 |   0.00%|    22M |  32 |  68 |  88 |   0 |   0 |   0 | 5.254029e+00 | 5.311270e+00 |   1.09%|  65.11%
+  246s| 17700 |  4307 | 935976 |   27.1 |   0.00%|    22M |  32 |  68 |  93 |   0 |   0 |   0 | 5.254254e+00 | 5.311270e+00 |   1.09%|  65.25%
+  247s| 17800 |  4291 | 939357 |   27.1 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.254526e+00 | 5.311270e+00 |   1.08%|  65.46%
+  248s| 17900 |  4269 | 943346 |   27.1 |   0.00%|    22M |  32 |  68 |  95 |  38 |   0 |   0 | 5.254754e+00 | 5.311270e+00 |   1.08%|  65.83%
+  249s| 18000 |  4275 | 948178 |   27.1 |   0.00%|    22M |  32 |  68 |  92 |   0 |   0 |   0 | 5.254969e+00 | 5.311270e+00 |   1.07%|  66.02%
+  250s| 18100 |  4263 | 952343 |   27.1 |   0.00%|    22M |  32 |  68 |  98 |  38 |   0 |   0 | 5.255248e+00 | 5.311270e+00 |   1.07%|  66.30%
+  251s| 18200 |  4265 | 956759 |   27.1 |   0.00%|    22M |  32 |  68 |  73 |  38 |   0 |   0 | 5.255506e+00 | 5.311270e+00 |   1.06%|  66.55%
+  252s| 18300 |  4263 | 960442 |   27.1 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.255771e+00 | 5.311270e+00 |   1.06%|  66.77%
+  253s| 18400 |  4265 | 964832 |   27.1 |   0.00%|    22M |  32 |  68 |  85 |  38 |   0 |   0 | 5.255984e+00 | 5.311270e+00 |   1.05%|  66.97%
+  254s| 18500 |  4269 | 969098 |   27.1 |   0.00%|    22M |  32 |  68 |  77 |  38 |   0 |   0 | 5.256207e+00 | 5.311270e+00 |   1.05%|  67.11%
+  255s| 18600 |  4277 | 973757 |   27.1 |   0.00%|    22M |  32 |  68 |  89 |  38 |   0 |   0 | 5.256482e+00 | 5.311270e+00 |   1.04%|  67.40%
+  256s| 18700 |  4275 | 977399 |   27.1 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.256833e+00 | 5.311270e+00 |   1.04%|  67.65%
+  257s| 18800 |  4275 | 982492 |   27.1 |   0.00%|    22M |  32 |  68 |  78 |  38 |   0 |   0 | 5.257004e+00 | 5.311270e+00 |   1.03%|  67.91%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  258s| 18900 |  4263 | 986790 |   27.1 |   0.00%|    22M |  32 |  68 |  69 |  38 |   0 |   0 | 5.257240e+00 | 5.311270e+00 |   1.03%|  68.22%
+  259s| 19000 |  4257 | 990245 |   27.1 |   0.00%|    22M |  32 |  68 |  80 |   0 |   0 |   0 | 5.257535e+00 | 5.311270e+00 |   1.02%|  68.52%
+  260s| 19100 |  4245 | 993762 |   27.1 |   0.00%|    22M |  32 |  68 |  94 |  38 |   0 |   0 | 5.257812e+00 | 5.311270e+00 |   1.02%|  68.72%
+  261s| 19200 |  4231 | 997288 |   27.1 |   0.00%|    22M |  32 |  68 |  81 |  38 |   0 |   0 | 5.258093e+00 | 5.311270e+00 |   1.01%|  68.80%
+  262s| 19300 |  4217 |1001549 |   27.1 |   0.00%|    22M |  32 |  68 |  83 |  38 |   0 |   0 | 5.258273e+00 | 5.311270e+00 |   1.01%|  68.99%
+  263s| 19400 |  4203 |1005180 |   27.1 |   0.00%|    22M |  32 |  68 |  83 |  38 |   0 |   0 | 5.258612e+00 | 5.311270e+00 |   1.00%|  69.07%
+  263s| 19500 |  4187 |1008969 |   27.1 |   0.00%|    22M |  32 |  68 |  85 |   0 |   0 |   0 | 5.258789e+00 | 5.311270e+00 |   1.00%|  69.26%
+  264s| 19600 |  4181 |1012552 |   27.1 |   0.00%|    22M |  32 |  68 |  90 |  38 |   0 |   0 | 5.259010e+00 | 5.311270e+00 |   0.99%|  69.32%
+  265s| 19700 |  4175 |1016879 |   27.1 |   0.00%|    22M |  32 |  68 |  96 |   0 |   0 |   0 | 5.259277e+00 | 5.311270e+00 |   0.99%|  69.91%
+  266s| 19800 |  4167 |1020667 |   27.1 |   0.00%|    22M |  32 |  68 |  89 |   0 |   0 |   0 | 5.259622e+00 | 5.311270e+00 |   0.98%|  70.00%
+  267s| 19900 |  4165 |1025337 |   27.1 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.259998e+00 | 5.311270e+00 |   0.97%|  70.33%
+  268s| 20000 |  4155 |1028673 |   27.1 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.260190e+00 | 5.311270e+00 |   0.97%|  70.45%
+  269s| 20100 |  4143 |1032428 |   27.1 |   0.00%|    22M |  32 |  68 |  82 |  38 |   0 |   0 | 5.260381e+00 | 5.311270e+00 |   0.97%|  70.57%
+  270s| 20200 |  4129 |1036042 |   27.1 |   0.00%|    22M |  32 |  68 |  74 |  38 |   0 |   0 | 5.260669e+00 | 5.311270e+00 |   0.96%|  70.85%
+  271s| 20300 |  4105 |1039226 |   27.1 |   0.00%|    22M |  32 |  68 |  96 |  38 |   0 |   0 | 5.261076e+00 | 5.311270e+00 |   0.95%|  71.09%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  271s| 20400 |  4089 |1043051 |   27.1 |   0.00%|    22M |  32 |  68 |  88 |  38 |   0 |   0 | 5.261473e+00 | 5.311270e+00 |   0.95%|  71.23%
+  272s| 20500 |  4085 |1047223 |   27.1 |   0.00%|    22M |  32 |  68 |  89 |  38 |   0 |   0 | 5.261864e+00 | 5.311270e+00 |   0.94%|  71.34%
+  273s| 20600 |  4081 |1051008 |   27.1 |   0.00%|    22M |  32 |  68 |  72 |  38 |   0 |   0 | 5.262154e+00 | 5.311270e+00 |   0.93%|  71.54%
+  274s| 20700 |  4075 |1054294 |   27.1 |   0.00%|    22M |  32 |  68 |  72 |  38 |   0 |   0 | 5.262607e+00 | 5.311270e+00 |   0.92%|  71.70%
+  275s| 20800 |  4063 |1058135 |   27.1 |   0.00%|    22M |  32 |  68 |  88 |   0 |   0 |   0 | 5.262868e+00 | 5.311270e+00 |   0.92%|  71.86%
+  276s| 20900 |  4053 |1062102 |   27.1 |   0.00%|    22M |  32 |  68 |  73 |  38 |   0 |   0 | 5.263126e+00 | 5.311270e+00 |   0.91%|  72.11%
+  277s| 21000 |  4067 |1066761 |   27.1 |   0.00%|    22M |  32 |  68 |  78 |   0 |   0 |   0 | 5.263408e+00 | 5.311270e+00 |   0.91%|  72.19%
+  278s| 21100 |  4079 |1071133 |   27.1 |   0.00%|    22M |  32 |  68 |  67 |  38 |   0 |   0 | 5.263664e+00 | 5.311270e+00 |   0.90%|  72.29%
+  279s| 21200 |  4081 |1075552 |   27.1 |   0.00%|    22M |  32 |  68 |  86 |   0 |   0 |   0 | 5.264023e+00 | 5.311270e+00 |   0.90%|  72.41%
+  280s| 21300 |  4091 |1079722 |   27.1 |   0.00%|    22M |  32 |  68 |  84 |   0 |   0 |   0 | 5.264361e+00 | 5.311270e+00 |   0.89%|  72.49%
+  281s| 21400 |  4099 |1083825 |   27.1 |   0.00%|    22M |  32 |  68 |  92 |  38 |   0 |   0 | 5.264655e+00 | 5.311270e+00 |   0.89%|  72.56%
+  282s| 21500 |  4083 |1087217 |   27.2 |   0.00%|    22M |  32 |  68 |  95 |  38 |   0 |   0 | 5.264929e+00 | 5.311270e+00 |   0.88%|  72.73%
+  283s| 21600 |  4081 |1091124 |   27.2 |   0.00%|    22M |  32 |  68 |  87 |   0 |   0 |   0 | 5.265138e+00 | 5.311270e+00 |   0.88%|  73.03%
+  284s| 21700 |  4095 |1096189 |   27.1 |   0.00%|    22M |  32 |  68 |  78 |  38 |   0 |   0 | 5.265443e+00 | 5.311270e+00 |   0.87%|  73.44%
+  285s| 21800 |  4081 |1099593 |   27.1 |   0.00%|    22M |  32 |  68 |  78 |   0 |   0 |   0 | 5.265797e+00 | 5.311270e+00 |   0.86%|  73.58%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  286s| 21900 |  4069 |1103834 |   27.1 |   0.00%|    22M |  32 |  68 |  88 |  38 |   0 |   0 | 5.266140e+00 | 5.311270e+00 |   0.86%|  73.84%
+  287s| 22000 |  4073 |1108261 |   27.1 |   0.00%|    22M |  32 |  68 |  80 |   0 |   0 |   0 | 5.266427e+00 | 5.311270e+00 |   0.85%|  73.99%
+  287s| 22100 |  4069 |1111616 |   27.1 |   0.00%|    22M |  32 |  68 |  90 |  38 |   0 |   0 | 5.266703e+00 | 5.311270e+00 |   0.85%|  74.13%
+  288s| 22200 |  4069 |1115149 |   27.1 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.267124e+00 | 5.311270e+00 |   0.84%|  74.24%
+  289s| 22300 |  4057 |1118157 |   27.1 |   0.00%|    22M |  32 |  68 |  91 |  38 |   0 |   0 | 5.267465e+00 | 5.311270e+00 |   0.83%|  74.43%
+  290s| 22400 |  4029 |1122063 |   27.1 |   0.00%|    22M |  32 |  68 |  92 |  38 |   0 |   0 | 5.267752e+00 | 5.311270e+00 |   0.83%|  74.59%
+  291s| 22500 |  4019 |1125972 |   27.2 |   0.00%|    22M |  32 |  68 |  76 |  38 |   0 |   0 | 5.268062e+00 | 5.311270e+00 |   0.82%|  74.68%
+  292s| 22600 |  4013 |1129539 |   27.2 |   0.00%|    22M |  32 |  68 |  96 |  38 |   0 |   0 | 5.268397e+00 | 5.311270e+00 |   0.81%|  74.83%
+  292s| 22700 |  4015 |1133745 |   27.2 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.268612e+00 | 5.311270e+00 |   0.81%|  75.20%
+  293s| 22800 |  4015 |1137441 |   27.2 |   0.00%|    22M |  32 |  68 | 105 |  38 |   0 |   0 | 5.268902e+00 | 5.311270e+00 |   0.80%|  75.31%
+  294s| 22900 |  3997 |1141486 |   27.1 |   0.00%|    22M |  32 |  68 |  97 |  38 |   0 |   0 | 5.269085e+00 | 5.311270e+00 |   0.80%|  75.61%
+  295s| 23000 |  3979 |1144338 |   27.1 |   0.00%|    22M |  32 |  68 |  79 |   0 |   0 |   0 | 5.269372e+00 | 5.311270e+00 |   0.80%|  75.75%
+  296s| 23100 |  3965 |1148123 |   27.2 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.269690e+00 | 5.311270e+00 |   0.79%|  75.86%
+  297s| 23200 |  3953 |1151172 |   27.2 |   0.00%|    22M |  32 |  68 |  75 |  38 |   0 |   0 | 5.269890e+00 | 5.311270e+00 |   0.79%|  76.07%
+  297s| 23300 |  3951 |1154918 |   27.2 |   0.00%|    22M |  32 |  68 |  88 |  38 |   0 |   0 | 5.270155e+00 | 5.311270e+00 |   0.78%|  76.18%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  298s| 23400 |  3935 |1158457 |   27.2 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.270385e+00 | 5.311270e+00 |   0.78%|  76.25%
+  299s| 23500 |  3899 |1161369 |   27.2 |   0.00%|    22M |  32 |  68 |  91 |   0 |   0 |   0 | 5.270628e+00 | 5.311270e+00 |   0.77%|  76.28%
+  300s| 23600 |  3891 |1164838 |   27.2 |   0.00%|    22M |  32 |  68 |  71 |   0 |   0 |   0 | 5.270896e+00 | 5.311270e+00 |   0.77%|  76.37%
+  300s| 23700 |  3873 |1168578 |   27.2 |   0.00%|    22M |  32 |  68 |  92 |  38 |   0 |   0 | 5.271128e+00 | 5.311270e+00 |   0.76%|  76.47%
+  301s| 23800 |  3869 |1171695 |   27.2 |   0.00%|    22M |  32 |  68 |  74 |  38 |   0 |   0 | 5.271403e+00 | 5.311270e+00 |   0.76%|  76.60%
+  302s| 23900 |  3853 |1175472 |   27.2 |   0.00%|    22M |  32 |  68 |  79 |  38 |   0 |   0 | 5.271722e+00 | 5.311270e+00 |   0.75%|  76.81%
+  303s| 24000 |  3837 |1178321 |   27.2 |   0.00%|    22M |  32 |  68 |  85 |   0 |   0 |   0 | 5.272009e+00 | 5.311270e+00 |   0.74%|  76.97%
+  304s| 24100 |  3833 |1181807 |   27.2 |   0.00%|    22M |  32 |  68 |  63 |  38 |   0 |   0 | 5.272283e+00 | 5.311270e+00 |   0.74%|  77.33%
+  304s| 24200 |  3827 |1185289 |   27.2 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.272609e+00 | 5.311270e+00 |   0.73%|  77.51%
+  305s| 24300 |  3809 |1189667 |   27.2 |   0.00%|    22M |  32 |  68 |  89 |  38 |   0 |   0 | 5.272899e+00 | 5.311270e+00 |   0.73%|  77.64%
+  306s| 24400 |  3797 |1193683 |   27.2 |   0.00%|    22M |  32 |  68 |  74 |  38 |   0 |   0 | 5.273320e+00 | 5.311270e+00 |   0.72%|  77.86%
+  307s| 24500 |  3803 |1198985 |   27.2 |   0.00%|    22M |  32 |  68 |  78 |  38 |   0 |   0 | 5.273569e+00 | 5.311270e+00 |   0.71%|  78.51%
+  308s| 24600 |  3795 |1202801 |   27.2 |   0.00%|    22M |  32 |  68 |  85 |  38 |   0 |   0 | 5.273799e+00 | 5.311270e+00 |   0.71%|  78.81%
+  309s| 24700 |  3779 |1206278 |   27.2 |   0.00%|    22M |  32 |  68 |  91 |   0 |   0 |   0 | 5.274123e+00 | 5.311270e+00 |   0.70%|  78.93%
+  310s| 24800 |  3757 |1209839 |   27.2 |   0.00%|    22M |  32 |  68 |  90 |  38 |   0 |   0 | 5.274333e+00 | 5.311270e+00 |   0.70%|  79.27%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  311s| 24900 |  3741 |1213190 |   27.1 |   0.00%|    22M |  32 |  68 |  95 |   0 |   0 |   0 | 5.274657e+00 | 5.311270e+00 |   0.69%|  79.73%
+  312s| 25000 |  3709 |1216516 |   27.2 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.275014e+00 | 5.311270e+00 |   0.69%|  79.90%
+  312s| 25100 |  3693 |1219339 |   27.2 |   0.00%|    22M |  32 |  68 |  73 |  38 |   0 |   0 | 5.275383e+00 | 5.311270e+00 |   0.68%|  80.14%
+  313s| 25200 |  3691 |1223043 |   27.2 |   0.00%|    22M |  32 |  68 |  77 |  38 |   0 |   0 | 5.275849e+00 | 5.311270e+00 |   0.67%|  80.30%
+  314s| 25300 |  3683 |1226725 |   27.2 |   0.00%|    22M |  32 |  68 |  97 |  38 |   0 |   0 | 5.276147e+00 | 5.311270e+00 |   0.67%|  80.57%
+  315s| 25400 |  3671 |1230494 |   27.2 |   0.00%|    22M |  32 |  68 |  89 |   0 |   0 |   0 | 5.276401e+00 | 5.311270e+00 |   0.66%|  80.84%
+  315s| 25500 |  3661 |1233548 |   27.2 |   0.00%|    22M |  32 |  68 |  71 |  38 |   0 |   0 | 5.276595e+00 | 5.311270e+00 |   0.66%|  80.98%
+  316s| 25600 |  3635 |1236961 |   27.2 |   0.00%|    22M |  32 |  68 |  90 |   0 |   0 |   0 | 5.276801e+00 | 5.311270e+00 |   0.65%|  81.42%
+  317s| 25700 |  3625 |1240922 |   27.2 |   0.00%|    22M |  32 |  68 |  74 |  38 |   0 |   0 | 5.277118e+00 | 5.311270e+00 |   0.65%|  81.73%
+  318s| 25800 |  3625 |1244283 |   27.2 |   0.00%|    22M |  32 |  68 |  77 |   0 |   0 |   0 | 5.277356e+00 | 5.311270e+00 |   0.64%|  81.89%
+  318s| 25900 |  3589 |1246255 |   27.2 |   0.00%|    22M |  32 |  68 |  82 |  38 |   0 |   0 | 5.277669e+00 | 5.311270e+00 |   0.64%|  82.16%
+  319s| 26000 |  3577 |1249171 |   27.2 |   0.00%|    22M |  32 |  68 |  76 |   0 |   0 |   0 | 5.278019e+00 | 5.311270e+00 |   0.63%|  82.40%
+  320s| 26100 |  3549 |1252402 |   27.2 |   0.00%|    22M |  32 |  68 |  82 |   0 |   0 |   0 | 5.278456e+00 | 5.311270e+00 |   0.62%|  82.89%
+  320s| 26200 |  3519 |1255054 |   27.2 |   0.00%|    22M |  32 |  68 |  80 |   0 |   0 |   0 | 5.278802e+00 | 5.311270e+00 |   0.62%|  83.28%
+  321s| 26300 |  3523 |1257972 |   27.2 |   0.00%|    22M |  32 |  68 |  78 |   0 |   0 |   0 | 5.279015e+00 | 5.311270e+00 |   0.61%|  83.37%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  322s| 26400 |  3513 |1261281 |   27.2 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.279241e+00 | 5.311270e+00 |   0.61%|  83.45%
+  323s| 26500 |  3491 |1264254 |   27.2 |   0.00%|    22M |  32 |  68 |  83 |   0 |   0 |   0 | 5.279444e+00 | 5.311270e+00 |   0.60%|  83.74%
+  323s| 26600 |  3481 |1267790 |   27.2 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.279687e+00 | 5.311270e+00 |   0.60%|  83.93%
+  324s| 26700 |  3463 |1271663 |   27.2 |   0.00%|    22M |  32 |  68 |  78 |  38 |   0 |   0 | 5.279849e+00 | 5.311270e+00 |   0.60%|  84.06%
+  325s| 26800 |  3437 |1274248 |   27.2 |   0.00%|    22M |  32 |  68 |  73 |  38 |   0 |   0 | 5.280032e+00 | 5.311270e+00 |   0.59%|  84.16%
+  325s| 26900 |  3417 |1277125 |   27.2 |   0.00%|    22M |  32 |  68 |  75 |   0 |   0 |   0 | 5.280342e+00 | 5.311270e+00 |   0.59%|  84.34%
+  326s| 27000 |  3387 |1280124 |   27.2 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.280577e+00 | 5.311270e+00 |   0.58%|  84.57%
+  327s| 27100 |  3383 |1283901 |   27.2 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.280989e+00 | 5.311270e+00 |   0.57%|  84.63%
+  328s| 27200 |  3357 |1286648 |   27.2 |   0.00%|    22M |  32 |  68 |  99 |   0 |   0 |   0 | 5.281247e+00 | 5.311270e+00 |   0.57%|  84.92%
+  328s| 27300 |  3351 |1289792 |   27.2 |   0.00%|    22M |  32 |  68 |  85 |  38 |   0 |   0 | 5.281630e+00 | 5.311270e+00 |   0.56%|  85.02%
+  329s| 27400 |  3327 |1292821 |   27.2 |   0.00%|    22M |  32 |  68 |  94 |  38 |   0 |   0 | 5.281864e+00 | 5.311270e+00 |   0.56%|  85.28%
+  330s| 27500 |  3299 |1295712 |   27.2 |   0.00%|    22M |  32 |  68 |  90 |  38 |   0 |   0 | 5.282058e+00 | 5.311270e+00 |   0.55%|  85.41%
+  330s| 27600 |  3267 |1297976 |   27.2 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.282327e+00 | 5.311270e+00 |   0.55%|  85.62%
+Curvature for <t_t_x_63> (vartype: 0, bounds: [-0,1]) is 4.44089e-16.
+Curvature for <t_t_x_62> (vartype: 0, bounds: [-0,1]) is 4.44089e-16.
+Curvature for <t_t_x_55> (vartype: 0, bounds: [-0,1]) is 0.106418.
+Curvature for <t_t_x_54> (vartype: 0, bounds: [-0,1]) is 0.0527951.
+Curvature for <t_t_x_43> (vartype: 0, bounds: [-0,1]) is 0.13799.
+Curvature for <t_t_x_42> (vartype: 0, bounds: [-0,1]) is 0.0680037.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 3.68201.
+Curvature for <t_t_x_32> (vartype: 0, bounds: [-0,1]) is 3.67215.
+  331s| 27700 |  3249 |1300937 |   27.2 |   0.00%|    22M |  32 |  68 |  88 |   0 |   0 |   0 | 5.282482e+00 | 5.311270e+00 |   0.54%|  85.77%
+  332s| 27800 |  3229 |1304579 |   27.2 |   0.00%|    22M |  32 |  68 |  87 |  38 |   0 |   0 | 5.282739e+00 | 5.311270e+00 |   0.54%|  85.99%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  333s| 27900 |  3211 |1307569 |   27.2 |   0.00%|    22M |  32 |  68 |  77 |  38 |   0 |   0 | 5.283014e+00 | 5.311270e+00 |   0.53%|  86.19%
+  333s| 28000 |  3195 |1311555 |   27.2 |   0.00%|    22M |  32 |  68 |  79 |  38 |   0 |   0 | 5.283210e+00 | 5.311270e+00 |   0.53%|  86.47%
+  334s| 28100 |  3177 |1315593 |   27.2 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.283397e+00 | 5.311270e+00 |   0.53%|  86.65%
+  335s| 28200 |  3175 |1319677 |   27.2 |   0.00%|    22M |  32 |  68 |  91 |  38 |   0 |   0 | 5.283549e+00 | 5.311270e+00 |   0.52%|  86.85%
+  336s| 28300 |  3153 |1322900 |   27.2 |   0.00%|    22M |  32 |  68 |  88 |  38 |   0 |   0 | 5.283806e+00 | 5.311270e+00 |   0.52%|  87.05%
+  337s| 28400 |  3145 |1327260 |   27.2 |   0.00%|    22M |  32 |  68 |  68 |   0 |   0 |   0 | 5.284118e+00 | 5.311270e+00 |   0.51%|  87.15%
+  338s| 28500 |  3127 |1330421 |   27.2 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.284258e+00 | 5.311270e+00 |   0.51%|  87.33%
+  338s| 28600 |  3113 |1333413 |   27.2 |   0.00%|    22M |  32 |  68 |  85 |  38 |   0 |   0 | 5.284597e+00 | 5.311270e+00 |   0.50%|  87.39%
+  339s| 28700 |  3099 |1336403 |   27.2 |   0.00%|    22M |  32 |  68 |  81 |  38 |   0 |   0 | 5.284896e+00 | 5.311270e+00 |   0.50%|  87.49%
+  340s| 28800 |  3085 |1339765 |   27.2 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.285315e+00 | 5.311270e+00 |   0.49%|  87.58%
+  340s| 28900 |  3053 |1342212 |   27.2 |   0.00%|    22M |  32 |  68 |  78 |  38 |   0 |   0 | 5.285607e+00 | 5.311270e+00 |   0.49%|  87.83%
+  341s| 29000 |  3047 |1345721 |   27.2 |   0.00%|    22M |  32 |  68 |  70 |  38 |   0 |   0 | 5.285902e+00 | 5.311270e+00 |   0.48%|  87.90%
+  342s| 29100 |  3033 |1349346 |   27.2 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.286215e+00 | 5.311270e+00 |   0.47%|  88.02%
+  343s| 29200 |  3015 |1352654 |   27.2 |   0.00%|    22M |  32 |  68 |  73 |   0 |   0 |   0 | 5.286432e+00 | 5.311270e+00 |   0.47%|  88.29%
+  344s| 29300 |  3001 |1355524 |   27.2 |   0.00%|    22M |  32 |  68 | 100 |   0 |   0 |   0 | 5.286643e+00 | 5.311270e+00 |   0.47%|  88.50%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  344s| 29400 |  2985 |1358232 |   27.2 |   0.00%|    22M |  32 |  68 |  73 |  38 |   0 |   0 | 5.286863e+00 | 5.311270e+00 |   0.46%|  88.57%
+  345s| 29500 |  2983 |1361065 |   27.2 |   0.00%|    22M |  32 |  68 |  79 |  38 |   0 |   0 | 5.287049e+00 | 5.311270e+00 |   0.46%|  88.61%
+  345s| 29600 |  2951 |1363284 |   27.2 |   0.00%|    22M |  32 |  68 |  66 |  38 |   0 |   0 | 5.287284e+00 | 5.311270e+00 |   0.45%|  88.87%
+  346s| 29700 |  2931 |1366186 |   27.2 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.287626e+00 | 5.311270e+00 |   0.45%|  89.11%
+  346s| 29800 |  2893 |1368079 |   27.2 |   0.00%|    22M |  32 |  68 |  81 |   0 |   0 |   0 | 5.287820e+00 | 5.311270e+00 |   0.44%|  89.21%
+  347s| 29900 |  2871 |1371101 |   27.2 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.288104e+00 | 5.311270e+00 |   0.44%|  89.34%
+  348s| 30000 |  2851 |1373339 |   27.2 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.288381e+00 | 5.311270e+00 |   0.43%|  89.47%
+  348s| 30100 |  2815 |1375606 |   27.2 |   0.00%|    22M |  32 |  68 |  87 |  38 |   0 |   0 | 5.288594e+00 | 5.311270e+00 |   0.43%|  89.54%
+  349s| 30200 |  2781 |1378172 |   27.2 |   0.00%|    22M |  32 |  68 |  90 |  38 |   0 |   0 | 5.288823e+00 | 5.311270e+00 |   0.42%|  89.63%
+  349s| 30300 |  2749 |1381260 |   27.2 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.289161e+00 | 5.311270e+00 |   0.42%|  89.69%
+  350s| 30400 |  2709 |1383453 |   27.2 |   0.00%|    22M |  32 |  68 |  79 |   0 |   0 |   0 | 5.289406e+00 | 5.311270e+00 |   0.41%|  89.81%
+  350s| 30500 |  2689 |1386189 |   27.2 |   0.00%|    22M |  32 |  68 |  76 |   0 |   0 |   0 | 5.289631e+00 | 5.311270e+00 |   0.41%|  89.93%
+  351s| 30600 |  2667 |1388845 |   27.2 |   0.00%|    22M |  32 |  68 |  78 |  38 |   0 |   0 | 5.289794e+00 | 5.311270e+00 |   0.41%|  90.01%
+  352s| 30700 |  2631 |1391552 |   27.2 |   0.00%|    22M |  32 |  68 |  83 |  38 |   0 |   0 | 5.289889e+00 | 5.311270e+00 |   0.40%|  90.10%
+  352s| 30800 |  2597 |1393854 |   27.2 |   0.00%|    22M |  32 |  68 |  85 |   0 |   0 |   0 | 5.290242e+00 | 5.311270e+00 |   0.40%|  90.21%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  353s| 30900 |  2571 |1396334 |   27.2 |   0.00%|    22M |  32 |  68 |  85 |  38 |   0 |   0 | 5.290516e+00 | 5.311270e+00 |   0.39%|  90.34%
+  353s| 31000 |  2543 |1398986 |   27.2 |   0.00%|    22M |  32 |  68 |  77 |  38 |   0 |   0 | 5.290743e+00 | 5.311270e+00 |   0.39%|  90.43%
+  354s| 31100 |  2511 |1401420 |   27.2 |   0.00%|    22M |  32 |  68 |  74 |  38 |   0 |   0 | 5.291010e+00 | 5.311270e+00 |   0.38%|  90.48%
+  354s| 31200 |  2453 |1403402 |   27.2 |   0.00%|    22M |  32 |  68 |  79 |  38 |   0 |   0 | 5.291205e+00 | 5.311270e+00 |   0.38%|  90.62%
+  355s| 31300 |  2425 |1405649 |   27.2 |   0.00%|    22M |  32 |  68 |  71 |  38 |   0 |   0 | 5.291463e+00 | 5.311270e+00 |   0.37%|  90.70%
+  356s| 31400 |  2405 |1408650 |   27.2 |   0.00%|    22M |  32 |  68 |  82 |  38 |   0 |   0 | 5.291879e+00 | 5.311270e+00 |   0.37%|  90.91%
+  356s| 31500 |  2373 |1411191 |   27.2 |   0.00%|    22M |  32 |  68 |  75 |  38 |   0 |   0 | 5.292194e+00 | 5.311270e+00 |   0.36%|  91.13%
+  357s| 31600 |  2341 |1413881 |   27.2 |   0.00%|    22M |  32 |  68 | 101 |  38 |   0 |   0 | 5.292505e+00 | 5.311270e+00 |   0.35%|  91.24%
+  357s| 31700 |  2303 |1415990 |   27.2 |   0.00%|    22M |  32 |  68 |  80 |   0 |   0 |   0 | 5.292723e+00 | 5.311270e+00 |   0.35%|  91.35%
+  358s| 31800 |  2293 |1418429 |   27.2 |   0.00%|    22M |  32 |  68 |  74 |  38 |   0 |   0 | 5.292970e+00 | 5.311270e+00 |   0.35%|  91.39%
+  358s| 31900 |  2253 |1420553 |   27.2 |   0.00%|    22M |  32 |  68 |  93 |   0 |   0 |   0 | 5.293274e+00 | 5.311270e+00 |   0.34%|  91.47%
+  359s| 32000 |  2223 |1423053 |   27.2 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.293471e+00 | 5.311270e+00 |   0.34%|  91.76%
+  359s| 32100 |  2191 |1425302 |   27.2 |   0.00%|    22M |  32 |  68 |  87 |   0 |   0 |   0 | 5.293807e+00 | 5.311270e+00 |   0.33%|  91.90%
+  360s| 32200 |  2157 |1427191 |   27.3 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.294133e+00 | 5.311270e+00 |   0.32%|  91.98%
+  360s| 32300 |  2141 |1430323 |   27.3 |   0.00%|    22M |  32 |  68 |  81 |  38 |   0 |   0 | 5.294314e+00 | 5.311270e+00 |   0.32%|  92.22%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  361s| 32400 |  2117 |1432497 |   27.3 |   0.00%|    22M |  32 |  68 |  75 |   0 |   0 |   0 | 5.294612e+00 | 5.311270e+00 |   0.31%|  92.29%
+  361s| 32500 |  2085 |1434724 |   27.3 |   0.00%|    22M |  32 |  68 |  87 |  38 |   0 |   0 | 5.295007e+00 | 5.311270e+00 |   0.31%|  92.57%
+  362s| 32600 |  2053 |1437409 |   27.3 |   0.00%|    22M |  32 |  68 |  77 |  38 |   0 |   0 | 5.295165e+00 | 5.311270e+00 |   0.30%|  92.64%
+  363s| 32700 |  2039 |1440505 |   27.3 |   0.00%|    22M |  32 |  68 |  74 |  38 |   0 |   0 | 5.295568e+00 | 5.311270e+00 |   0.30%|  92.80%
+  363s| 32800 |  2011 |1443316 |   27.3 |   0.00%|    22M |  32 |  68 |  79 |   0 |   0 |   0 | 5.295816e+00 | 5.311270e+00 |   0.29%|  92.96%
+  364s| 32900 |  1991 |1446230 |   27.3 |   0.00%|    22M |  32 |  68 |  85 |   0 |   0 |   0 | 5.296040e+00 | 5.311270e+00 |   0.29%|  93.05%
+  365s| 33000 |  1957 |1449081 |   27.3 |   0.00%|    22M |  32 |  68 |  88 |  38 |   0 |   0 | 5.296290e+00 | 5.311270e+00 |   0.28%|  93.26%
+  365s| 33100 |  1945 |1452390 |   27.3 |   0.00%|    22M |  32 |  68 |  76 |   0 |   0 |   0 | 5.296551e+00 | 5.311270e+00 |   0.28%|  93.32%
+  366s| 33200 |  1921 |1455427 |   27.3 |   0.00%|    22M |  32 |  68 |  83 |   0 |   0 |   0 | 5.296935e+00 | 5.311270e+00 |   0.27%|  93.53%
+  366s| 33300 |  1859 |1457219 |   27.3 |   0.00%|    22M |  32 |  68 | 105 |   0 |   0 |   0 | 5.297162e+00 | 5.311270e+00 |   0.27%|  93.61%
+  367s| 33400 |  1825 |1459869 |   27.3 |   0.00%|    22M |  32 |  68 |  94 |  38 |   0 |   0 | 5.297473e+00 | 5.311270e+00 |   0.26%|  93.87%
+  368s| 33500 |  1806 |1462495 |   27.3 |   0.00%|    22M |  32 |  68 |  79 |  38 |   0 |   0 | 5.297825e+00 | 5.311270e+00 |   0.25%|  93.99%
+  368s| 33600 |  1780 |1465525 |   27.3 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.298204e+00 | 5.311270e+00 |   0.25%|  94.19%
+  369s| 33700 |  1738 |1467900 |   27.3 |   0.00%|    22M |  32 |  68 |  82 |  38 |   0 |   0 | 5.298472e+00 | 5.311270e+00 |   0.24%|  94.30%
+  370s| 33800 |  1708 |1470801 |   27.3 |   0.00%|    22M |  32 |  68 |  80 |   0 |   0 |   0 | 5.298650e+00 | 5.311270e+00 |   0.24%|  94.36%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  370s| 33900 |  1684 |1473719 |   27.3 |   0.00%|    22M |  32 |  68 |  81 |   0 |   0 |   0 | 5.298986e+00 | 5.311270e+00 |   0.23%|  94.42%
+  371s| 34000 |  1670 |1477252 |   27.3 |   0.00%|    22M |  32 |  68 |  85 |  38 |   0 |   0 | 5.299392e+00 | 5.311270e+00 |   0.22%|  94.53%
+  371s| 34100 |  1602 |1479227 |   27.3 |   0.00%|    22M |  32 |  68 |  85 |  38 |   0 |   0 | 5.299649e+00 | 5.311270e+00 |   0.22%|  94.58%
+  372s| 34200 |  1560 |1481176 |   27.3 |   0.00%|    22M |  32 |  68 |  79 |  38 |   0 |   0 | 5.299906e+00 | 5.311270e+00 |   0.21%|  94.75%
+  372s| 34300 |  1534 |1483770 |   27.3 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.300216e+00 | 5.311270e+00 |   0.21%|  94.94%
+  373s| 34400 |  1504 |1486288 |   27.3 |   0.00%|    22M |  32 |  68 |  89 |   0 |   0 |   0 | 5.300447e+00 | 5.311270e+00 |   0.20%|  95.12%
+  374s| 34500 |  1472 |1489785 |   27.3 |   0.00%|    22M |  32 |  68 |  88 |   0 |   0 |   0 | 5.300679e+00 | 5.311270e+00 |   0.20%|  95.19%
+  374s| 34600 |  1438 |1492690 |   27.3 |   0.00%|    22M |  32 |  68 |  83 |  38 |   0 |   0 | 5.300917e+00 | 5.311270e+00 |   0.20%|  95.28%
+  375s| 34700 |  1392 |1494809 |   27.3 |   0.00%|    22M |  32 |  68 |  89 |   0 |   0 |   0 | 5.301363e+00 | 5.311270e+00 |   0.19%|  95.39%
+  375s| 34800 |  1352 |1496847 |   27.3 |   0.00%|    22M |  32 |  68 |  82 |   0 |   0 |   0 | 5.301654e+00 | 5.311270e+00 |   0.18%|  95.74%
+  376s| 34900 |  1320 |1499297 |   27.3 |   0.00%|    22M |  32 |  68 |  81 |   0 |   0 |   0 | 5.301869e+00 | 5.311270e+00 |   0.18%|  95.82%
+  376s| 35000 |  1266 |1500901 |   27.3 |   0.00%|    22M |  32 |  68 |  76 |  38 |   0 |   0 | 5.302183e+00 | 5.311270e+00 |   0.17%|  95.94%
+  377s| 35100 |  1214 |1503145 |   27.3 |   0.00%|    22M |  32 |  68 |  79 |   0 |   0 |   0 | 5.302475e+00 | 5.311270e+00 |   0.17%|  96.08%
+  377s| 35200 |  1180 |1505082 |   27.3 |   0.00%|    22M |  32 |  68 |  89 |  38 |   0 |   0 | 5.302920e+00 | 5.311270e+00 |   0.16%|  96.24%
+  378s| 35300 |  1140 |1507241 |   27.3 |   0.00%|    22M |  32 |  68 |  88 |  38 |   0 |   0 | 5.303357e+00 | 5.311270e+00 |   0.15%|  96.43%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  378s| 35400 |  1092 |1509582 |   27.3 |   0.00%|    22M |  32 |  68 |  90 |   0 |   0 |   0 | 5.303758e+00 | 5.311270e+00 |   0.14%|  96.73%
+  379s| 35500 |  1046 |1511644 |   27.3 |   0.00%|    22M |  32 |  68 |  78 |   0 |   0 |   0 | 5.304160e+00 | 5.311270e+00 |   0.13%|  97.01%
+  379s| 35600 |  1008 |1513496 |   27.3 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.304611e+00 | 5.311270e+00 |   0.13%|  97.14%
+  379s| 35700 |   950 |1515424 |   27.3 |   0.00%|    22M |  32 |  68 |  80 |  38 |   0 |   0 | 5.305025e+00 | 5.311270e+00 |   0.12%|  97.46%
+  380s| 35800 |   918 |1517492 |   27.3 |   0.00%|    22M |  32 |  68 |  80 |   0 |   0 |   0 | 5.305528e+00 | 5.311270e+00 |   0.11%|  97.78%
+  380s| 35900 |   870 |1519627 |   27.3 |   0.00%|    22M |  32 |  68 |  75 |  38 |   0 |   0 | 5.305836e+00 | 5.311270e+00 |   0.10%|  97.92%
+  381s| 36000 |   826 |1521543 |   27.3 |   0.00%|    22M |  32 |  68 |  92 |   0 |   0 |   0 | 5.306130e+00 | 5.311270e+00 |   0.10%|  98.05%
+  381s| 36100 |   786 |1524036 |   27.3 |   0.00%|    22M |  32 |  68 |  73 |   0 |   0 |   0 | 5.306593e+00 | 5.311270e+00 |   0.09%|  98.14%
+  382s| 36200 |   732 |1525382 |   27.3 |   0.00%|    22M |  32 |  68 |  75 |  38 |   0 |   0 | 5.306904e+00 | 5.311270e+00 |   0.08%|  98.32%
+  382s| 36300 |   672 |1527603 |   27.3 |   0.00%|    22M |  32 |  68 |  68 |   0 |   0 |   0 | 5.307684e+00 | 5.311270e+00 |   0.07%|  98.73%
+  383s| 36400 |   588 |1529595 |   27.3 |   0.00%|    22M |  32 |  68 |  99 |   0 |   0 |   0 | 5.307992e+00 | 5.311270e+00 |   0.06%|  98.89%
+  383s| 36500 |   518 |1531263 |   27.3 |   0.00%|    22M |  32 |  68 |  86 |  38 |   0 |   0 | 5.308507e+00 | 5.311270e+00 |   0.05%|  99.14%
+  383s| 36600 |   438 |1532554 |   27.3 |   0.00%|    22M |  32 |  68 |  89 |  38 |   0 |   0 | 5.309003e+00 | 5.311270e+00 |   0.04%|  99.26%
+  384s| 36700 |   364 |1534295 |   27.3 |   0.00%|    22M |  32 |  68 |  84 |  38 |   0 |   0 | 5.309513e+00 | 5.311270e+00 |   0.03%|  99.48%
+  384s| 36800 |   268 |1535492 |   27.3 |   0.00%|    22M |  32 |  68 | 101 |  38 |   0 |   0 | 5.309931e+00 | 5.311270e+00 |   0.03%|  99.59%
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+  384s| 36900 |   172 |1536788 |   27.3 |   0.00%|    22M |  32 |  68 | 114 |   0 |   0 |   0 | 5.310301e+00 | 5.311270e+00 |   0.02%|  99.67%
+  385s| 37000 |   104 |1539549 |   27.3 |   0.00%|    22M |  32 |  68 |  89 |   0 |   0 |   0 | 5.310701e+00 | 5.311270e+00 |   0.01%|  99.81%
+  385s| 37100 |    24 |1541042 |   27.3 |   0.00%|    22M |  32 |  68 |  92 |  38 |   0 |   0 | 5.311102e+00 | 5.311270e+00 |   0.00%|  99.99%
+
+SCIP Status        : problem is solved [optimal solution found]
+Solving Time (sec) : 385.32
+Solving Nodes      : 37124
+Primal Bound       : +5.31126983722300e+00 (285 solutions)
+Dual Bound         : +5.31126983722300e+00
+Gap                : 0.00 %
+
+
+Number of conflict constraints generated:		37826
+Number of CMIR-strengthened conflict constraints:	0

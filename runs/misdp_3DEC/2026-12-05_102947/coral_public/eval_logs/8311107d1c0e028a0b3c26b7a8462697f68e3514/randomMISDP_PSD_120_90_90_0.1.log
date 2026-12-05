@@ -1,0 +1,263 @@
+SCIP version 10.1.0 [precision: 8 byte] [memory: block] [mode: optimized] [LP solver: SoPlex 8.1.0] [GitHash: c8e5737a84]
+Copyright (c) 2002-2026 Zuse Institute Berlin (ZIB)
+
+External libraries: 
+  SoPlex 8.1.0         Linear programming solver developed at Zuse Institute Berlin (soplex.zib.de) [GitHash: a0061053]
+  CppAD 20180000.0     Algorithmic Differentiation of C++ algorithms developed by B. Bell (github.com/coin-or/CppAD)
+  ZLIB 1.3.2           General purpose compression library by J. Gailly and M. Adler (zlib.net)
+  MPFR 4.2.2           GNU Multiple Precision Floating-Point Reliable Library (mpfr.org)
+  Boost 1.90.0         Boost C++ Libraries (boost.org)
+  TinyCThread 1.2      small portable implementation of the C11 threads API (tinycthread.github.io)
+  SCIP-SDP 4.4.0       Mixed Integer Semidefinite Programming Plugin for SCIP [GitHash: 540b093e-dirty] (www.opt.tu-darmstadt.de/scipsdp/)
+  GMP 6.3.0            GNU Multiple Precision Arithmetic Library developed by T. Granlund (gmplib.org)
+  ZIMPL 3.8.0          Zuse Institute Mathematical Programming Language developed by T. Koch (zimpl.zib.de)
+  AMPL/MP 4.0.4        AMPL .nl file reader library (github.com/ampl/mp)
+  PaPILO 3.0.2         parallel presolve for integer and linear optimization (github.com/scipopt/papilo) (built with TBB) [GitHash: 3f1ba692]
+  Nauty 2.8.8          Computing Graph Automorphism Groups by Brendan D. McKay (users.cecs.anu.edu.au/~bdm/nauty)
+  sassy 2.1            Symmetry preprocessor by Markus Anders (github.com/markusa4/sassy)
+  Ipopt 3.14.19        Interior Point Optimizer developed by A. Waechter et.al. (github.com/coin-or/Ipopt)
+  DSDP                 Dual-Scaling Interior Point SDP-Solver by S. Benson, Y. Ye, and X. Zhang (http://www.mcs.anl.gov/hs/software/DSDP/)
+
+user parameter file <scip.set> not found - using default parameters
+
+
+read problem </data/yiding/github/val_set/randomMISDP/randomMISDP_PSD_120_90_90_0.1.cbf>
+============
+
+HCOORD: Remove 4 coefficients with absolute value less than epsilon = 1e-09.
+original problem has 180 variables (0 bin, 90 int, 90 cont) and 91 constraints
+     90 constraints of type <linear>
+      1 constraints of type <SDP>
+Reading Time: 0.59
+limits/time = 600
+parallel/maxnthreads = 1
+
+LP Solver <SoPlex 8.1.0>: barrier convergence tolerance cannot be set -- tolerance of SCIP and LP solver may differ
+LP Solver <SoPlex 8.1.0>: fastmip setting not available -- SCIP parameter has no effect
+LP Solver <SoPlex 8.1.0>: number of threads settings not available -- SCIP parameter has no effect
+All matrices are positive semidefinite (minimial eigenvalue: -1.24982e-09).
+transformed problem has 180 variables (0 bin, 90 int, 90 cont) and 91 constraints
+     90 constraints of type <linear>
+      1 constraints of type <SDP>
+
+original problem has 270 active (1.64835%) nonzeros and 270 (1.64835%) check nonzeros
+
+presolving:
+(round 1, fast)       0 del vars, 90 del conss, 0 add conss, 90 chg bounds, 0 chg sides, 0 chg coeffs, 0 upgd conss, 0 impls, 0 clqs, 0 implints
+   (0.2s) probing: 51/90 (56.7%) - 0 fixings, 0 aggregations, 0 implications, 0 bound changes
+   (0.2s) probing aborted: 50/50 successive totally useless probings
+   (0.2s) symmetry computation started: requiring (bin +, int +, cont +), (fixed: bin -, int -, cont -)
+   (0.2s) no symmetry present (symcode time: 0.00)
+Curvature for <t_x_0> (vartype: 0, bounds: [-0,1]) is 0.0740095.
+Curvature for <t_x_1> (vartype: 0, bounds: [-0,1]) is 2.73542.
+Curvature for <t_x_2> (vartype: 0, bounds: [-0,1]) is 0.0103204.
+Curvature for <t_x_3> (vartype: 0, bounds: [-0,1]) is 5.46098e-05.
+Curvature for <t_x_4> (vartype: 0, bounds: [-0,1]) is 2.70481.
+Curvature for <t_x_5> (vartype: 0, bounds: [-0,1]) is 2.05112.
+Curvature for <t_x_6> (vartype: 0, bounds: [-0,1]) is 7.09488.
+Curvature for <t_x_7> (vartype: 0, bounds: [-0,1]) is 0.00427985.
+Curvature for <t_x_8> (vartype: 0, bounds: [-0,1]) is 0.0862306.
+Curvature for <t_x_9> (vartype: 0, bounds: [-0,1]) is 0.0100497.
+Curvature for <t_x_10> (vartype: 0, bounds: [-0,1]) is 0.0144681.
+Curvature for <t_x_11> (vartype: 0, bounds: [-0,1]) is 0.770415.
+Curvature for <t_x_12> (vartype: 0, bounds: [-0,1]) is 0.22659.
+Curvature for <t_x_13> (vartype: 0, bounds: [-0,1]) is 1.57072.
+Curvature for <t_x_14> (vartype: 0, bounds: [-0,1]) is 0.846202.
+Curvature for <t_x_15> (vartype: 0, bounds: [-0,1]) is 0.0457459.
+Curvature for <t_x_16> (vartype: 0, bounds: [-0,1]) is 0.0488014.
+Curvature for <t_x_17> (vartype: 0, bounds: [-0,1]) is 0.70217.
+Curvature for <t_x_18> (vartype: 0, bounds: [-0,1]) is 0.139453.
+Curvature for <t_x_19> (vartype: 0, bounds: [-0,1]) is 0.313675.
+Curvature for <t_x_20> (vartype: 0, bounds: [-0,1]) is 0.18485.
+Curvature for <t_x_21> (vartype: 0, bounds: [-0,1]) is 0.502099.
+Curvature for <t_x_22> (vartype: 0, bounds: [-0,1]) is 0.00201733.
+Curvature for <t_x_23> (vartype: 0, bounds: [-0,1]) is 0.431086.
+Curvature for <t_x_24> (vartype: 0, bounds: [-0,1]) is 0.055137.
+Curvature for <t_x_25> (vartype: 0, bounds: [-0,1]) is 3.26462.
+Curvature for <t_x_26> (vartype: 0, bounds: [-0,1]) is 0.575027.
+Curvature for <t_x_27> (vartype: 0, bounds: [-0,1]) is 0.316953.
+Curvature for <t_x_28> (vartype: 0, bounds: [-0,1]) is 0.546595.
+Curvature for <t_x_29> (vartype: 0, bounds: [-0,1]) is 0.577504.
+Curvature for <t_x_30> (vartype: 0, bounds: [-0,1]) is 2.58549.
+Curvature for <t_x_31> (vartype: 0, bounds: [-0,1]) is 1.49335.
+Curvature for <t_x_32> (vartype: 0, bounds: [-0,1]) is 0.320219.
+Curvature for <t_x_33> (vartype: 0, bounds: [-0,1]) is 0.825941.
+Curvature for <t_x_34> (vartype: 0, bounds: [-0,1]) is 0.10994.
+Curvature for <t_x_35> (vartype: 0, bounds: [-0,1]) is 0.252292.
+Curvature for <t_x_36> (vartype: 0, bounds: [-0,1]) is 0.612971.
+Curvature for <t_x_37> (vartype: 0, bounds: [-0,1]) is 0.157195.
+Curvature for <t_x_38> (vartype: 0, bounds: [-0,1]) is 0.464995.
+Curvature for <t_x_39> (vartype: 0, bounds: [-0,1]) is 0.00584009.
+Curvature for <t_x_40> (vartype: 0, bounds: [-0,1]) is 0.00201061.
+Curvature for <t_x_41> (vartype: 0, bounds: [-0,1]) is 0.000115501.
+Curvature for <t_x_42> (vartype: 0, bounds: [-0,1]) is 0.120398.
+Curvature for <t_x_43> (vartype: 0, bounds: [-0,1]) is 1.70918.
+Curvature for <t_x_44> (vartype: 0, bounds: [-0,1]) is 0.161762.
+Curvature for <t_x_45> (vartype: 0, bounds: [-0,1]) is 4.93835.
+Curvature for <t_x_46> (vartype: 0, bounds: [-0,1]) is 0.163928.
+Curvature for <t_x_47> (vartype: 0, bounds: [-0,1]) is 1.06072.
+Curvature for <t_x_48> (vartype: 0, bounds: [-0,1]) is 0.292546.
+Curvature for <t_x_49> (vartype: 0, bounds: [-0,1]) is 0.0882428.
+Curvature for <t_x_50> (vartype: 0, bounds: [-0,1]) is 0.139862.
+Curvature for <t_x_51> (vartype: 0, bounds: [-0,1]) is 0.483781.
+Curvature for <t_x_52> (vartype: 0, bounds: [-0,1]) is 0.359255.
+Curvature for <t_x_53> (vartype: 0, bounds: [-0,1]) is 0.0121147.
+Curvature for <t_x_54> (vartype: 0, bounds: [-0,1]) is 0.0603183.
+Curvature for <t_x_55> (vartype: 0, bounds: [-0,1]) is 0.081166.
+Curvature for <t_x_56> (vartype: 0, bounds: [-0,1]) is 0.165976.
+Curvature for <t_x_57> (vartype: 0, bounds: [-0,1]) is 0.148038.
+Curvature for <t_x_58> (vartype: 0, bounds: [-0,1]) is 1.44411.
+Curvature for <t_x_59> (vartype: 0, bounds: [-0,1]) is 0.366814.
+Curvature for <t_x_60> (vartype: 0, bounds: [-0,1]) is 0.906496.
+Curvature for <t_x_61> (vartype: 0, bounds: [-0,1]) is 0.161368.
+Curvature for <t_x_62> (vartype: 0, bounds: [-0,1]) is 0.411995.
+Curvature for <t_x_63> (vartype: 0, bounds: [-0,1]) is 0.939845.
+Curvature for <t_x_64> (vartype: 0, bounds: [-0,1]) is 0.0942132.
+Curvature for <t_x_65> (vartype: 0, bounds: [-0,1]) is 1.88897.
+Curvature for <t_x_66> (vartype: 0, bounds: [-0,1]) is 2.3643.
+Curvature for <t_x_67> (vartype: 0, bounds: [-0,1]) is 0.659416.
+Curvature for <t_x_68> (vartype: 0, bounds: [-0,1]) is 0.558245.
+Curvature for <t_x_69> (vartype: 0, bounds: [-0,1]) is 4.45122.
+Curvature for <t_x_70> (vartype: 0, bounds: [-0,1]) is 0.170159.
+Curvature for <t_x_71> (vartype: 0, bounds: [-0,1]) is 0.159233.
+Curvature for <t_x_72> (vartype: 0, bounds: [-0,1]) is 0.660115.
+Curvature for <t_x_73> (vartype: 0, bounds: [-0,1]) is 1.97605.
+Curvature for <t_x_74> (vartype: 0, bounds: [-0,1]) is 0.108202.
+Curvature for <t_x_75> (vartype: 0, bounds: [-0,1]) is 0.268769.
+Curvature for <t_x_76> (vartype: 0, bounds: [-0,1]) is 0.0748752.
+Curvature for <t_x_77> (vartype: 0, bounds: [-0,1]) is 1.7703.
+Curvature for <t_x_78> (vartype: 0, bounds: [-0,1]) is 0.276943.
+Curvature for <t_x_79> (vartype: 0, bounds: [-0,1]) is 0.615423.
+Curvature for <t_x_80> (vartype: 0, bounds: [-0,1]) is 0.105396.
+Curvature for <t_x_81> (vartype: 0, bounds: [-0,1]) is 0.213566.
+Curvature for <t_x_82> (vartype: 0, bounds: [-0,1]) is 0.00443501.
+Curvature for <t_x_83> (vartype: 0, bounds: [-0,1]) is 0.511758.
+Curvature for <t_x_84> (vartype: 0, bounds: [-0,1]) is 0.00219225.
+Curvature for <t_x_85> (vartype: 0, bounds: [-0,1]) is 0.117591.
+Curvature for <t_x_86> (vartype: 0, bounds: [-0,1]) is 1.08614.
+Curvature for <t_x_87> (vartype: 0, bounds: [-0,1]) is 0.011254.
+Curvature for <t_x_88> (vartype: 0, bounds: [-0,1]) is 3.05125.
+Curvature for <t_x_89> (vartype: 0, bounds: [-0,1]) is 0.00481585.
+clique table cleanup detected 0 bound changes
+
+presolved problem has 180 active (100%) nonzeros and 180 (100%) check nonzeros
+
+presolving (2 rounds: 2 fast, 1 medium, 1 exhaustive):
+ 0 deleted vars, 90 deleted constraints, 0 added constraints, 90 tightened bounds, 0 added holes, 0 changed sides, 0 changed coefficients
+ 0 implications, 0 cliques, 0 implied integral variables (0 bin, 0 int, 0 cont)
+presolved problem has 180 variables (90 bin, 0 int, 90 cont) and 1 constraints
+      1 constraints of type <SDP>
+Presolving Time: 0.10
+SDP Solver <DSDP>: usepresolving parameter not available -- SCIP parameter has no effect.
+SDP Solver <DSDP>: usescaling parameter not available -- SCIP parameter has no effect.
+SDP Solver <DSDP>: scaleobj parameter not available -- SCIP parameter has no effect.
+SDP Solver <DSDP>: lambdastar setting not available -- SCIP parameter has no effect.
+
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+t 0.2s|     1 |     0 |      0 |      - |   --   | trivial|   0 | 180 |   1 |   0 |   0 |   0 |      --      | 3.544922e+07 |    Inf | unknown
+^ 3.6s|     1 |     0 |     78 |    7.8 |   0.00%|sdpfracr|   0 | 180 |   3 |   0 |   0 |   0 | 3.788025e+03 | 3.788888e+03 |   0.02%| unknown
+Curvature for <t_t_x_8> (vartype: 0, bounds: [-0,1]) is 0.47773.
+Curvature for <t_t_x_24> (vartype: 0, bounds: [-0,1]) is 0.161187.
+Curvature for <t_t_x_29> (vartype: 0, bounds: [-0,1]) is 1.22194.
+Curvature for <t_t_x_33> (vartype: 0, bounds: [-0,1]) is 2.60844.
+Curvature for <t_t_x_34> (vartype: 0, bounds: [-0,1]) is 0.404095.
+Curvature for <t_t_x_36> (vartype: 0, bounds: [-0,1]) is 2.39523.
+Curvature for <t_t_x_58> (vartype: 0, bounds: [-0,1]) is 1.80071.
+Curvature for <t_t_x_78> (vartype: 0, bounds: [-0,1]) is 5.49098.
+Curvature for <t_t_x_86> (vartype: 0, bounds: [-0,1]) is 1.33913.
+(run 1, node 1) restarting after 35 global fixings of integer variables
+
+Number of conflict constraints generated:		5
+Number of CMIR-strengthened conflict constraints:	0
+presolving:
+(round 1, fast)       35 del vars, 0 del conss, 0 add conss, 0 chg bounds, 0 chg sides, 0 chg coeffs, 0 upgd conss, 0 impls, 0 clqs, 0 implints
+(round 2, exhaustive) 35 del vars, 2 del conss, 0 add conss, 0 chg bounds, 0 chg sides, 0 chg coeffs, 0 upgd conss, 0 impls, 0 clqs, 0 implints
+Curvature for <t_x_1> (vartype: 0, bounds: [-0,1]) is 2.73542.
+Curvature for <t_x_2> (vartype: 0, bounds: [-0,1]) is 0.0103204.
+Curvature for <t_x_3> (vartype: 0, bounds: [-0,1]) is 5.46098e-05.
+Curvature for <t_x_4> (vartype: 0, bounds: [-0,1]) is 2.70481.
+Curvature for <t_x_5> (vartype: 0, bounds: [-0,1]) is 2.05112.
+Curvature for <t_x_6> (vartype: 0, bounds: [-0,1]) is 7.09488.
+Curvature for <t_x_8> (vartype: 0, bounds: [-0,1]) is 0.0862306.
+Curvature for <t_x_13> (vartype: 0, bounds: [-0,1]) is 1.57072.
+Curvature for <t_x_16> (vartype: 0, bounds: [-0,1]) is 0.0488014.
+Curvature for <t_x_19> (vartype: 0, bounds: [-0,1]) is 0.313675.
+Curvature for <t_x_21> (vartype: 0, bounds: [-0,1]) is 0.502099.
+Curvature for <t_x_22> (vartype: 0, bounds: [-0,1]) is 0.00201733.
+Curvature for <t_x_24> (vartype: 0, bounds: [-0,1]) is 0.055137.
+Curvature for <t_x_25> (vartype: 0, bounds: [-0,1]) is 3.26462.
+Curvature for <t_x_27> (vartype: 0, bounds: [-0,1]) is 0.316953.
+Curvature for <t_x_28> (vartype: 0, bounds: [-0,1]) is 0.546595.
+Curvature for <t_x_29> (vartype: 0, bounds: [-0,1]) is 0.577504.
+Curvature for <t_x_30> (vartype: 0, bounds: [-0,1]) is 2.58549.
+Curvature for <t_x_31> (vartype: 0, bounds: [-0,1]) is 1.49335.
+Curvature for <t_x_32> (vartype: 0, bounds: [-0,1]) is 0.320219.
+Curvature for <t_x_33> (vartype: 0, bounds: [-0,1]) is 0.825941.
+Curvature for <t_x_34> (vartype: 0, bounds: [-0,1]) is 0.10994.
+Curvature for <t_x_35> (vartype: 0, bounds: [-0,1]) is 0.252292.
+Curvature for <t_x_36> (vartype: 0, bounds: [-0,1]) is 0.612971.
+Curvature for <t_x_38> (vartype: 0, bounds: [-0,1]) is 0.464995.
+Curvature for <t_x_41> (vartype: 0, bounds: [-0,1]) is 0.000115501.
+Curvature for <t_x_42> (vartype: 0, bounds: [-0,1]) is 0.120398.
+Curvature for <t_x_43> (vartype: 0, bounds: [-0,1]) is 1.70918.
+Curvature for <t_x_45> (vartype: 0, bounds: [-0,1]) is 4.93835.
+Curvature for <t_x_47> (vartype: 0, bounds: [-0,1]) is 1.06072.
+Curvature for <t_x_48> (vartype: 0, bounds: [-0,1]) is 0.292546.
+Curvature for <t_x_51> (vartype: 0, bounds: [-0,1]) is 0.483781.
+Curvature for <t_x_52> (vartype: 0, bounds: [-0,1]) is 0.359255.
+Curvature for <t_x_55> (vartype: 0, bounds: [-0,1]) is 0.081166.
+Curvature for <t_x_57> (vartype: 0, bounds: [-0,1]) is 0.148038.
+Curvature for <t_x_58> (vartype: 0, bounds: [-0,1]) is 1.44411.
+Curvature for <t_x_59> (vartype: 0, bounds: [-0,1]) is 0.366814.
+Curvature for <t_x_60> (vartype: 0, bounds: [-0,1]) is 0.906496.
+Curvature for <t_x_61> (vartype: 0, bounds: [-0,1]) is 0.161368.
+Curvature for <t_x_62> (vartype: 0, bounds: [-0,1]) is 0.411995.
+Curvature for <t_x_64> (vartype: 0, bounds: [-0,1]) is 0.0942132.
+Curvature for <t_x_65> (vartype: 0, bounds: [-0,1]) is 1.88897.
+Curvature for <t_x_66> (vartype: 0, bounds: [-0,1]) is 2.3643.
+Curvature for <t_x_69> (vartype: 0, bounds: [-0,1]) is 4.45122.
+Curvature for <t_x_72> (vartype: 0, bounds: [-0,1]) is 0.660115.
+Curvature for <t_x_73> (vartype: 0, bounds: [-0,1]) is 1.97605.
+Curvature for <t_x_74> (vartype: 0, bounds: [-0,1]) is 0.108202.
+Curvature for <t_x_75> (vartype: 0, bounds: [-0,1]) is 0.268769.
+Curvature for <t_x_77> (vartype: 0, bounds: [-0,1]) is 1.7703.
+Curvature for <t_x_78> (vartype: 0, bounds: [-0,1]) is 0.276943.
+Curvature for <t_x_79> (vartype: 0, bounds: [-0,1]) is 0.615423.
+Curvature for <t_x_83> (vartype: 0, bounds: [-0,1]) is 0.511758.
+Curvature for <t_x_85> (vartype: 0, bounds: [-0,1]) is 0.117591.
+Curvature for <t_x_86> (vartype: 0, bounds: [-0,1]) is 1.08614.
+Curvature for <t_x_88> (vartype: 0, bounds: [-0,1]) is 3.05125.
+clique table cleanup detected 0 bound changes
+
+presolved problem has 580 active (100%) nonzeros and 145 (25%) check nonzeros
+
+presolving (3 rounds: 3 fast, 2 medium, 2 exhaustive):
+ 35 deleted vars, 2 deleted constraints, 0 added constraints, 0 tightened bounds, 0 added holes, 0 changed sides, 0 changed coefficients
+ 0 implications, 0 cliques, 0 implied integral variables (0 bin, 0 int, 0 cont)
+presolved problem has 145 variables (55 bin, 0 int, 90 cont) and 4 constraints
+      3 constraints of type <linear>
+      1 constraints of type <SDP>
+Presolving Time: 0.14
+transformed 2/3 original solutions to the transformed problem space
+SDP Solver <DSDP>: usepresolving parameter not available -- SCIP parameter has no effect.
+SDP Solver <DSDP>: usescaling parameter not available -- SCIP parameter has no effect.
+SDP Solver <DSDP>: scaleobj parameter not available -- SCIP parameter has no effect.
+SDP Solver <DSDP>: lambdastar setting not available -- SCIP parameter has no effect.
+
+ time | node  | left  |SDP iter|SDP it/n|SDP  uns|mem/heur|mdpt |vars |cons |rows |cuts |confs|  dualbound   | primalbound  |  gap   | compl. 
+ 15.3s|     1 |     2 |    120 |    8.0 |   0.00%|   184M |   0 | 145 |   7 |   0 |   0 |   0 | 3.788025e+03 | 3.788888e+03 |   0.02%| unknown
+
+SCIP Status        : solving was interrupted [time limit reached]
+Solving Time (sec) : 600.01
+Solving Nodes      : 39 (total of 40 nodes in 2 runs)
+Primal Bound       : +3.78888762040570e+03 (5 solutions)
+Dual Bound         : +3.78808955323468e+03
+Gap                : 0.02 %
+
+
+Number of conflict constraints generated:		22
+Number of CMIR-strengthened conflict constraints:	0
+[sdpisolver_dsdp.c:2139] ERROR: Tried to access solution information for SDP 0 ahead of solving!
+[sdpisolver_dsdp.c:2139] ERROR: Tried to access solution information for SDP 0 ahead of solving!
+[sdpisolver_dsdp.c:2139] ERROR: Tried to access solution information for SDP 0 ahead of solving!
+[sdpisolver_dsdp.c:2139] ERROR: Tried to access solution information for SDP 0 ahead of solving!
